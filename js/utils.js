@@ -77,6 +77,20 @@
     return Number(match[1]) * 60 + Number(match[2]);
   }
 
+  function parseDuration(value) {
+    const match = /^\s*(\d{1,3}):([0-5]\d)(?::([0-5]\d))?\s*$/.exec(String(value || ""));
+    if (!match) return null;
+    if (match[3] !== undefined) return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
+    return Number(match[1]) * 60 + Number(match[2]);
+  }
+
+  function paceSecondsFromTotal(distanceKm, totalSeconds) {
+    const distance = parseDistance(distanceKm);
+    const total = Number(totalSeconds);
+    if (!distance || !Number.isFinite(total) || total <= 0) return null;
+    return Math.max(1, Math.round(total / distance));
+  }
+
   function formatPace(seconds) {
     const total = Math.max(0, Math.round(Number(seconds) || 0));
     return pad2(Math.floor(total / 60)) + ":" + pad2(total % 60);
@@ -105,6 +119,54 @@
 
   function estimateRaceSeconds(distanceKm, paceSeconds) {
     return Math.round((Number(distanceKm) || 0) * (Number(paceSeconds) || 0));
+  }
+
+  function resolveRunFields(form) {
+    const source = form.dataset.timeSource === "pace" ? "pace" : "total";
+    const distance = parseDistance(form.elements.distance.value);
+    if (!distance) return { error: "Informe uma distância válida em km (ex.: 8.5)." };
+    let total = parseDuration(form.elements.total.value);
+    let pace = parsePace(form.elements.pace.value);
+    if (!total && !pace) return { error: "Informe o tempo total (hh:mm:ss ou mm:ss) ou o pace (mm:ss/km)." };
+    if (source === "pace" && pace) {
+      total = estimateRaceSeconds(distance, pace);
+    } else if (total) {
+      pace = paceSecondsFromTotal(distance, total);
+    } else {
+      total = estimateRaceSeconds(distance, pace);
+    }
+    if (!total || !pace) return { error: "Tempo total ou pace inválidos." };
+    return { distanceKm: distance, totalSeconds: total, paceSeconds: pace };
+  }
+
+  function recomputeRunFields(form, note) {
+    if (!form || !form.elements.total || !form.elements.pace) return;
+    const source = form.dataset.timeSource === "pace" ? "pace" : "total";
+    const distance = parseDistance(form.elements.distance.value);
+    if (!note) return;
+    if (!distance) {
+      note.textContent = "";
+      return;
+    }
+    if (source === "pace") {
+      const pace = parsePace(form.elements.pace.value);
+      if (!pace) {
+        note.textContent = "";
+        return;
+      }
+      const total = estimateRaceSeconds(distance, pace);
+      form.elements.total.value = formatDuration(total);
+      note.textContent = "Tempo total calculado: " + formatDuration(total) + " (a partir do pace).";
+      return;
+    }
+    const total = parseDuration(form.elements.total.value);
+    if (!total) {
+      note.textContent = "";
+      return;
+    }
+    const pace = paceSecondsFromTotal(distance, total);
+    form.elements.pace.value = formatPace(pace);
+    note.textContent = "Pace calculado: " + formatPace(pace) + "/km (a partir do tempo total).";
   }
 
   function escapeHtml(value) {
@@ -194,11 +256,15 @@
     periodLabel: periodLabel,
     inPeriod: inPeriod,
     parsePace: parsePace,
+    parseDuration: parseDuration,
+    paceSecondsFromTotal: paceSecondsFromTotal,
     formatPace: formatPace,
     parseDistance: parseDistance,
     formatDistance: formatDistance,
     formatDuration: formatDuration,
     estimateRaceSeconds: estimateRaceSeconds,
+    resolveRunFields: resolveRunFields,
+    recomputeRunFields: recomputeRunFields,
     escapeHtml: escapeHtml,
     sha256: sha256,
     sha256Pure: sha256Pure,

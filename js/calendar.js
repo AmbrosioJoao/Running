@@ -18,6 +18,10 @@
     return utils.toISODate(new Date(cursor.getFullYear(), cursor.getMonth(), day));
   }
 
+  function raceFor(workout) {
+    return workout.raceId ? store.findRace(workout.raceId) : null;
+  }
+
   function workoutsFor(date) {
     return store.workouts()
       .filter(function (workout) { return workout.date === date; })
@@ -42,7 +46,8 @@
       const past = date < today;
       const items = workoutsFor(date);
       const marks = items.map(function (workout) {
-        const label = TYPE_LABELS[workout.type] + (workout.distanceKm ? " " + utils.formatDistance(workout.distanceKm) + " km" : "");
+        const race = raceFor(workout);
+        const label = (race ? "Prova: " + race.name : TYPE_LABELS[workout.type]) + (workout.distanceKm ? " " + utils.formatDistance(workout.distanceKm) + " km" : "");
         return '<span class="day-mark" title="' + utils.escapeHtml(label) + '">' + TYPE_MARKS[workout.type] + "</span>";
       }).join("");
       const classes = ["day"];
@@ -76,18 +81,23 @@
     const items = workoutsFor(date);
     let rows = "";
     items.forEach(function (workout) {
+      const race = raceFor(workout);
       const detail = [];
+      if (race) detail.push("Prova oficial");
       if (workout.distanceKm) detail.push(utils.formatDistance(workout.distanceKm) + " km");
+      if (workout.totalSeconds) detail.push("total " + utils.formatDuration(workout.totalSeconds));
       if (workout.paceSeconds) detail.push(utils.formatPace(workout.paceSeconds) + "/km");
       const shoe = store.findShoe(workout.shoeId);
       if (shoe) detail.push(shoe.name);
+      const title = race ? "Corrida · " + utils.escapeHtml(race.name) : TYPE_LABELS[workout.type];
+      const actions = race
+        ? '<span class="hint">Edite em Corridas oficiais</span>'
+        : '<button type="button" class="btn btn-small" data-workout-action="edit" data-id="' + utils.escapeHtml(workout.id) + '">Editar</button>' +
+          '<button type="button" class="btn btn-small" data-workout-action="delete" data-id="' + utils.escapeHtml(workout.id) + '">Excluir</button>';
       rows += '<li class="list-item">' +
-        '<div class="list-item-main"><span class="list-item-title">' + TYPE_LABELS[workout.type] + "</span>" +
+        '<div class="list-item-main"><span class="list-item-title">' + title + "</span>" +
         '<span class="list-item-meta mono">' + utils.escapeHtml(detail.join(" · ") || "Sem detalhes") + "</span></div>" +
-        '<div class="list-item-actions">' +
-          '<button type="button" class="btn btn-small" data-workout-action="edit" data-id="' + utils.escapeHtml(workout.id) + '">Editar</button>' +
-          '<button type="button" class="btn btn-small" data-workout-action="delete" data-id="' + utils.escapeHtml(workout.id) + '">Excluir</button>' +
-        "</div></li>";
+        '<div class="list-item-actions">' + actions + "</div></li>";
     });
 
     return '<div class="form-grid">' +
@@ -111,12 +121,13 @@
     const editing = Boolean(workout);
     const type = editing ? workout.type : "corrida";
     const distance = editing && workout.distanceKm ? utils.formatDistance(workout.distanceKm) : "";
+    const total = editing && workout.totalSeconds ? utils.formatDuration(workout.totalSeconds) : "";
     const pace = editing && workout.paceSeconds ? utils.formatPace(workout.paceSeconds) : "";
     const active = store.activeShoe();
     const shoeId = editing ? workout.shoeId : (active ? active.id : "");
     const options = shoeOptions(shoeId, type === "tiros");
 
-    return '<form id="workout-form" class="form-grid" data-date="' + date + '"' + (editing ? ' data-id="' + utils.escapeHtml(workout.id) + '"' : "") + ">" +
+    return '<form id="workout-form" class="form-grid" data-date="' + date + '" data-time-source="total" novalidate' + (editing ? ' data-id="' + utils.escapeHtml(workout.id) + '"' : "") + ">" +
       '<div class="field"><label for="workout-type">Tipo de treino</label>' +
         '<select id="workout-type" name="type">' +
           Object.keys(TYPE_LABELS).map(function (key) {
@@ -126,10 +137,14 @@
       '<div id="field-distance" class="field"><label for="workout-distance">Distância (km)</label>' +
         '<input id="workout-distance" name="distance" class="mono-input" type="text" inputmode="decimal" placeholder="Ex.: 8.5" value="' + utils.escapeHtml(distance) + '">' +
         '<span class="hint">Use ponto ou vírgula para decimais.</span></div>' +
+      '<div id="field-total" class="field"><label for="workout-total">Tempo total (hh:mm:ss ou mm:ss)</label>' +
+        '<input id="workout-total" name="total" class="mono-input" type="text" inputmode="numeric" placeholder="Ex.: 42:30" value="' + utils.escapeHtml(total) + '">' +
+        '<span class="hint">Informe o tempo total ou o pace; o outro é calculado.</span></div>' +
       '<div id="field-pace" class="field"><label for="workout-pace">Pace (mm:ss por km)</label>' +
         '<input id="workout-pace" name="pace" class="mono-input" type="text" inputmode="numeric" placeholder="05:10" value="' + utils.escapeHtml(pace) + '"></div>' +
       '<div id="field-shoe" class="field"><label for="workout-shoe">Tênis</label>' +
         '<select id="workout-shoe" name="shoeId">' + options + "</select></div>" +
+      '<p id="workout-time-note" class="hint mono"></p>' +
       '<p id="workout-error" class="form-error" role="alert" hidden></p>' +
       '<div class="form-actions">' +
         '<button type="button" class="btn" data-workout-action="back" data-date="' + date + '">Voltar</button>' +
@@ -144,8 +159,10 @@
     if (!form) return;
     const type = form.elements.type.value;
     body.querySelector("#field-distance").hidden = type === "calistenia";
+    body.querySelector("#field-total").hidden = type !== "corrida";
     body.querySelector("#field-pace").hidden = type !== "corrida";
     body.querySelector("#field-shoe").hidden = type === "calistenia";
+    body.querySelector("#workout-time-note").hidden = type !== "corrida";
   }
 
   function renderDay(date) {
@@ -155,7 +172,16 @@
   function renderForm(date, workout) {
     Run.ui.openModal(workout ? "Editar treino" : "Novo treino", formHtml(date, workout), function (body) {
       updateTypeFields(body);
+      utils.recomputeRunFields(body.querySelector("#workout-form"), body.querySelector("#workout-time-note"));
     });
+  }
+
+  function updateTimeFields(body, targetId) {
+    const form = body.querySelector("#workout-form");
+    if (!form) return;
+    if (targetId === "workout-total") form.dataset.timeSource = "total";
+    if (targetId === "workout-pace") form.dataset.timeSource = "pace";
+    utils.recomputeRunFields(form, body.querySelector("#workout-time-note"));
   }
 
   function formHtmlShoes(form, type, current) {
@@ -195,6 +221,10 @@
     if (!workoutButton) return;
     const workout = store.findWorkout(workoutButton.dataset.id);
     if (!workout) return;
+    if (raceFor(workout)) {
+      Run.ui.toast("Esta corrida vem de uma prova oficial. Edite em Corridas oficiais.");
+      return;
+    }
     if (workoutButton.dataset.workoutAction === "edit") return renderForm(workout.date, workout);
     if (window.confirm("Excluir este treino?")) {
       store.removeWorkout(workout.id);
@@ -211,6 +241,7 @@
     error.hidden = true;
     const type = form.elements.type.value;
     let distance = null;
+    let total = null;
     let pace = null;
 
     if (type !== "calistenia") {
@@ -222,18 +253,22 @@
       }
     }
     if (type === "corrida") {
-      pace = utils.parsePace(form.elements.pace.value);
-      if (!pace) {
-        error.textContent = "Informe o pace no formato mm:ss (ex.: 05:10).";
+      const metrics = utils.resolveRunFields(form);
+      if (metrics.error) {
+        error.textContent = metrics.error;
         error.hidden = false;
         return;
       }
+      distance = metrics.distanceKm;
+      total = metrics.totalSeconds;
+      pace = metrics.paceSeconds;
     }
 
     const data = {
       date: form.dataset.date,
       type: type,
       distanceKm: distance,
+      totalSeconds: total,
       paceSeconds: pace,
       shoeId: type === "calistenia" ? "" : form.elements.shoeId.value
     };
@@ -260,12 +295,16 @@
     const body = document.getElementById("modal-body");
     body.addEventListener("click", handleModalClick);
     body.addEventListener("submit", handleSubmit);
+    body.addEventListener("input", function (event) {
+      if (["workout-distance", "workout-total", "workout-pace"].indexOf(event.target.id) >= 0) updateTimeFields(body, event.target.id);
+    });
     body.addEventListener("change", function (event) {
       if (event.target.id === "workout-type") {
         const form = event.target.closest("#workout-form");
         const current = form.elements.shoeId.value;
         formHtmlShoes(form, event.target.value, current);
         updateTypeFields(body);
+        utils.recomputeRunFields(form, body.querySelector("#workout-time-note"));
       }
     });
     render();

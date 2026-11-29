@@ -24,41 +24,86 @@
     const date = utils.parseISODate(workout && workout.date) ? String(workout.date) : utils.todayISO();
     const type = ["corrida", "tiros", "calistenia"].indexOf(workout && workout.type) >= 0 ? workout.type : "corrida";
     const distance = utils.parseDistance(workout && workout.distanceKm);
-    const pace = Number(workout && workout.paceSeconds);
+    let total = Number(workout && workout.totalSeconds);
+    let pace = Number(workout && workout.paceSeconds);
+    total = Number.isFinite(total) && total > 0 ? Math.round(total) : null;
+    pace = Number.isFinite(pace) && pace > 0 ? Math.round(pace) : null;
+    if (distance && total) pace = utils.paceSecondsFromTotal(distance, total);
+    if (distance && pace && !total) total = Math.round(distance * pace);
     return {
       id: String(workout && workout.id ? workout.id : utils.uid()),
       date: date,
       type: type,
       distanceKm: distance,
-      paceSeconds: Number.isFinite(pace) && pace > 0 ? Math.round(pace) : null,
-      shoeId: String(workout && workout.shoeId ? workout.shoeId : "")
+      totalSeconds: total,
+      paceSeconds: pace,
+      shoeId: String(workout && workout.shoeId ? workout.shoeId : ""),
+      raceId: String(workout && workout.raceId ? workout.raceId : "")
     };
   }
 
   function normalizeRace(race) {
     const distance = utils.parseDistance(race && race.distanceKm);
-    const pace = Number(race && race.paceSeconds);
+    let total = Number(race && race.totalSeconds);
+    let pace = Number(race && race.paceSeconds);
+    total = Number.isFinite(total) && total > 0 ? Math.round(total) : null;
+    pace = Number.isFinite(pace) && pace > 0 ? Math.round(pace) : null;
+    if (distance && total) pace = utils.paceSecondsFromTotal(distance, total);
+    if (distance && pace && !total) total = Math.round(distance * pace);
     return {
       id: String(race && race.id ? race.id : utils.uid()),
       name: String(race && race.name ? race.name : "Prova sem nome").slice(0, 100),
       date: utils.parseISODate(race && race.date) ? String(race.date) : utils.todayISO(),
       distanceKm: distance,
-      paceSeconds: Number.isFinite(pace) && pace > 0 ? Math.round(pace) : 0,
+      totalSeconds: total,
+      paceSeconds: pace,
       shoeId: String(race && race.shoeId ? race.shoeId : "")
+    };
+  }
+
+  function raceWorkoutData(race) {
+    return {
+      id: utils.uid(),
+      date: race.date,
+      type: "corrida",
+      distanceKm: race.distanceKm,
+      totalSeconds: race.totalSeconds,
+      paceSeconds: race.paceSeconds,
+      shoeId: race.shoeId,
+      raceId: race.id
     };
   }
 
   function normalizeState(raw) {
     const source = raw && typeof raw === "object" ? raw : {};
-    const shoes = Array.isArray(source.shoes) ? source.shoes.map(normalizeShoe) : [];
-    const workouts = Array.isArray(source.workouts) ? source.workouts.map(normalizeWorkout) : [];
-    const races = Array.isArray(source.officialRaces) ? source.officialRaces.map(normalizeRace) : [];
-    if (shoes.length && !shoes.some(function (shoe) { return shoe.active && !shoe.archived; })) {
-      const first = shoes.find(function (shoe) { return !shoe.archived; }) || shoes[0];
+    const next = {
+      shoes: Array.isArray(source.shoes) ? source.shoes.map(normalizeShoe) : [],
+      workouts: Array.isArray(source.workouts) ? source.workouts.map(normalizeWorkout) : [],
+      officialRaces: Array.isArray(source.officialRaces) ? source.officialRaces.map(normalizeRace) : []
+    };
+    next.officialRaces.forEach(function (race) {
+      let index = next.workouts.findIndex(function (workout) { return workout.raceId === race.id; });
+      if (index === -1) {
+        index = next.workouts.findIndex(function (workout) {
+          return !workout.raceId && workout.date === race.date && workout.type === "corrida" &&
+            Math.abs((workout.distanceKm || 0) - (race.distanceKm || 0)) < 0.01 &&
+            workout.paceSeconds === race.paceSeconds && workout.shoeId === race.shoeId;
+        });
+      }
+      const data = raceWorkoutData(race);
+      if (index >= 0) {
+        data.id = next.workouts[index].id;
+        next.workouts[index] = normalizeWorkout(data);
+      } else {
+        next.workouts.push(normalizeWorkout(data));
+      }
+    });
+    if (next.shoes.length && !next.shoes.some(function (shoe) { return shoe.active && !shoe.archived; })) {
+      const first = next.shoes.find(function (shoe) { return !shoe.archived; }) || next.shoes[0];
       first.active = true;
       first.archived = false;
     }
-    return { shoes: shoes, workouts: workouts, officialRaces: races };
+    return next;
   }
 
   let state = emptyState();
@@ -67,7 +112,7 @@
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       state = raw ? normalizeState(JSON.parse(raw)) : emptyState();
-      if (!raw) save();
+      save();
     } catch (error) {
       state = emptyState();
     }
@@ -158,6 +203,21 @@
     return state.workouts.find(function (workout) { return workout.id === id; }) || null;
   }
 
+  function findRaceWorkout(raceId) {
+    return state.workouts.find(function (workout) { return workout.raceId === raceId; }) || null;
+  }
+
+  function syncRaceWorkout(race) {
+    const workout = findRaceWorkout(race.id);
+    const data = raceWorkoutData(race);
+    if (workout) {
+      data.id = workout.id;
+      Object.assign(workout, normalizeWorkout(data));
+    } else {
+      state.workouts.push(normalizeWorkout(data));
+    }
+  }
+
   function addWorkout(data) {
     const workout = normalizeWorkout(data);
     state.workouts.push(workout);
@@ -189,6 +249,7 @@
   function addRace(data) {
     const race = normalizeRace(data);
     state.officialRaces.push(race);
+    syncRaceWorkout(race);
     commit();
     return race;
   }
@@ -197,6 +258,7 @@
     const race = findRace(id);
     if (!race) return null;
     Object.assign(race, normalizeRace(Object.assign({}, race, data, { id: id })));
+    syncRaceWorkout(race);
     commit();
     return race;
   }
@@ -205,6 +267,8 @@
     const index = state.officialRaces.findIndex(function (race) { return race.id === id; });
     if (index === -1) return false;
     state.officialRaces.splice(index, 1);
+    const workout = findRaceWorkout(id);
+    if (workout) state.workouts.splice(state.workouts.indexOf(workout), 1);
     commit();
     return true;
   }
@@ -215,9 +279,6 @@
       if (workout.shoeId === id && (workout.type === "corrida" || workout.type === "tiros")) {
         total += Number(workout.distanceKm) || 0;
       }
-    });
-    state.officialRaces.forEach(function (race) {
-      if (race.shoeId === id) total += Number(race.distanceKm) || 0;
     });
     return Math.round(total * 100) / 100;
   }
@@ -252,6 +313,7 @@
     setArchivedShoe: setArchivedShoe,
     removeShoe: removeShoe,
     findWorkout: findWorkout,
+    findRaceWorkout: findRaceWorkout,
     addWorkout: addWorkout,
     updateWorkout: updateWorkout,
     removeWorkout: removeWorkout,

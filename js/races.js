@@ -38,7 +38,7 @@
     races.forEach(function (race) {
       const key = classicDistance(race.distanceKm);
       const isBest = key && best[key] === race.paceSeconds;
-      const total = utils.estimateRaceSeconds(race.distanceKm, race.paceSeconds);
+      const total = race.totalSeconds || utils.estimateRaceSeconds(race.distanceKm, race.paceSeconds);
       const shoe = store.findShoe(race.shoeId);
       const meta = [
         utils.formatDateBR(race.date),
@@ -70,9 +70,9 @@
     const editing = Boolean(race);
     const active = store.activeShoe();
     const shoeId = editing ? race.shoeId : (active ? active.id : "");
-    const total = editing ? utils.estimateRaceSeconds(race.distanceKm, race.paceSeconds) : 0;
+    const total = editing ? (race.totalSeconds || utils.estimateRaceSeconds(race.distanceKm, race.paceSeconds)) : null;
 
-    return '<form id="race-form" class="form-grid"' + (editing ? ' data-id="' + utils.escapeHtml(race.id) + '"' : "") + ">" +
+    return '<form id="race-form" class="form-grid" data-time-source="total" novalidate' + (editing ? ' data-id="' + utils.escapeHtml(race.id) + '"' : "") + ">" +
       '<div class="field"><label for="race-name">Nome da prova</label>' +
         '<input id="race-name" name="name" type="text" maxlength="100" required value="' + utils.escapeHtml(editing ? race.name : "") + '" placeholder="Ex.: Meia Maratona de Curitiba"></div>' +
       '<div class="form-row">' +
@@ -80,10 +80,12 @@
         '<div class="field"><label for="race-distance">Distância (km)</label><input id="race-distance" name="distance" class="mono-input" type="text" inputmode="decimal" required value="' + utils.escapeHtml(editing ? utils.formatDistance(race.distanceKm) : "") + '" placeholder="21.1"></div>' +
       "</div>" +
       '<div class="form-row">' +
-        '<div class="field"><label for="race-pace">Pace (mm:ss)</label><input id="race-pace" name="pace" class="mono-input" type="text" inputmode="numeric" required value="' + utils.escapeHtml(editing ? utils.formatPace(race.paceSeconds) : "") + '" placeholder="05:10"></div>' +
-        '<div class="field"><label for="race-shoe">Tênis (opcional)</label><select id="race-shoe" name="shoeId">' + shoeOptions(shoeId) + "</select></div>" +
+        '<div class="field"><label for="race-total">Tempo total (hh:mm:ss ou mm:ss)</label><input id="race-total" name="total" class="mono-input" type="text" inputmode="numeric" value="' + utils.escapeHtml(total ? utils.formatDuration(total) : "") + '" placeholder="02:05:30"></div>' +
+        '<div class="field"><label for="race-pace">Pace (mm:ss/km)</label><input id="race-pace" name="pace" class="mono-input" type="text" inputmode="numeric" value="' + utils.escapeHtml(editing && race.paceSeconds ? utils.formatPace(race.paceSeconds) : "") + '" placeholder="05:10"></div>' +
       "</div>" +
-      '<p id="race-total" class="hint mono">Tempo total estimado: ' + utils.formatDuration(total) + "</p>" +
+      '<div class="field"><label for="race-shoe">Tênis (opcional)</label><select id="race-shoe" name="shoeId">' + shoeOptions(shoeId) + "</select></div>" +
+      '<p id="race-time-note" class="hint mono"></p>' +
+      '<p class="hint">Informe o tempo total ou o pace; o outro campo é calculado automaticamente.</p>' +
       '<p id="race-error" class="form-error" role="alert" hidden></p>' +
       '<div class="form-actions">' +
         '<button type="button" class="btn" data-race-action="back">Voltar</button>' +
@@ -98,16 +100,18 @@
   }
 
   function renderForm(race) {
-    Run.ui.openModal(race ? "Editar prova" : "Nova prova", formHtml(race));
+    Run.ui.openModal(race ? "Editar prova" : "Nova prova", formHtml(race), function (body) {
+      const form = body.querySelector("#race-form");
+      utils.recomputeRunFields(form, body.querySelector("#race-time-note"));
+    });
   }
 
-  function updateTotal(body) {
+  function updateTimeFields(body, targetId) {
     const form = body.querySelector("#race-form");
     if (!form) return;
-    const distance = utils.parseDistance(form.elements.distance.value);
-    const pace = utils.parsePace(form.elements.pace.value);
-    const total = distance && pace ? utils.estimateRaceSeconds(distance, pace) : 0;
-    body.querySelector("#race-total").textContent = "Tempo total estimado: " + utils.formatDuration(total);
+    if (targetId === "race-total") form.dataset.timeSource = "total";
+    if (targetId === "race-pace") form.dataset.timeSource = "pace";
+    utils.recomputeRunFields(form, body.querySelector("#race-time-note"));
   }
 
   function handleClick(event) {
@@ -136,15 +140,26 @@
 
     const name = form.elements.name.value.trim();
     const date = form.elements.date.value;
-    const distance = utils.parseDistance(form.elements.distance.value);
-    const pace = utils.parsePace(form.elements.pace.value);
-    if (!name || !utils.parseISODate(date) || !distance || !pace) {
-      error.textContent = "Preencha nome, data, distância em km e pace no formato mm:ss.";
+    if (!name || !utils.parseISODate(date)) {
+      error.textContent = "Preencha nome e data da prova.";
+      error.hidden = false;
+      return;
+    }
+    const metrics = utils.resolveRunFields(form);
+    if (metrics.error) {
+      error.textContent = metrics.error;
       error.hidden = false;
       return;
     }
 
-    const data = { name: name, date: date, distanceKm: distance, paceSeconds: pace, shoeId: form.elements.shoeId.value };
+    const data = {
+      name: name,
+      date: date,
+      distanceKm: metrics.distanceKm,
+      totalSeconds: metrics.totalSeconds,
+      paceSeconds: metrics.paceSeconds,
+      shoeId: form.elements.shoeId.value
+    };
     if (form.dataset.id) {
       store.updateRace(form.dataset.id, data);
       Run.ui.toast("Prova atualizada.");
@@ -165,7 +180,7 @@
     body.addEventListener("click", handleClick);
     body.addEventListener("submit", handleSubmit);
     body.addEventListener("input", function (event) {
-      if (event.target.id === "race-distance" || event.target.id === "race-pace") updateTotal(body);
+      if (["race-distance", "race-total", "race-pace"].indexOf(event.target.id) >= 0) updateTimeFields(body, event.target.id);
     });
     render();
   }
