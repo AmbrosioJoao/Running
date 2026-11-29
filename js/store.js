@@ -28,7 +28,7 @@
     let pace = Number(workout && workout.paceSeconds);
     total = Number.isFinite(total) && total > 0 ? Math.round(total) : null;
     pace = Number.isFinite(pace) && pace > 0 ? Math.round(pace) : null;
-    if (distance && total) pace = utils.paceSecondsFromTotal(distance, total);
+    if (distance && total && !pace) pace = utils.paceSecondsFromTotal(distance, total);
     if (distance && pace && !total) total = Math.round(distance * pace);
     return {
       id: String(workout && workout.id ? workout.id : utils.uid()),
@@ -48,7 +48,7 @@
     let pace = Number(race && race.paceSeconds);
     total = Number.isFinite(total) && total > 0 ? Math.round(total) : null;
     pace = Number.isFinite(pace) && pace > 0 ? Math.round(pace) : null;
-    if (distance && total) pace = utils.paceSecondsFromTotal(distance, total);
+    if (distance && total && !pace) pace = utils.paceSecondsFromTotal(distance, total);
     if (distance && pace && !total) total = Math.round(distance * pace);
     return {
       id: String(race && race.id ? race.id : utils.uid()),
