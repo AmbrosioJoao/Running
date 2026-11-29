@@ -36,7 +36,9 @@
       type: type,
       distanceKm: distance,
       totalSeconds: total,
+      totalText: String(workout && workout.totalText ? workout.totalText : (total ? utils.formatDuration(total) : "")).slice(0, 20),
       paceSeconds: pace,
+      paceText: String(workout && workout.paceText ? workout.paceText : (pace ? utils.formatPace(pace) : "")).slice(0, 20),
       shoeId: String(workout && workout.shoeId ? workout.shoeId : ""),
       raceId: String(workout && workout.raceId ? workout.raceId : "")
     };
@@ -56,7 +58,9 @@
       date: utils.parseISODate(race && race.date) ? String(race.date) : utils.todayISO(),
       distanceKm: distance,
       totalSeconds: total,
+      totalText: String(race && race.totalText ? race.totalText : (total ? utils.formatDuration(total) : "")).slice(0, 20),
       paceSeconds: pace,
+      paceText: String(race && race.paceText ? race.paceText : (pace ? utils.formatPace(pace) : "")).slice(0, 20),
       shoeId: String(race && race.shoeId ? race.shoeId : "")
     };
   }
@@ -68,7 +72,9 @@
       type: "corrida",
       distanceKm: race.distanceKm,
       totalSeconds: race.totalSeconds,
+      totalText: race.totalText,
       paceSeconds: race.paceSeconds,
+      paceText: race.paceText,
       shoeId: race.shoeId,
       raceId: race.id
     };

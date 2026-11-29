@@ -43,8 +43,8 @@
       const meta = [
         utils.formatDateBR(race.date),
         '<span class="mono">' + utils.formatDistance(race.distanceKm) + " km</span>",
-        '<span class="mono">' + utils.formatPace(race.paceSeconds) + "/km</span>",
-        '<span class="mono">total ' + utils.formatDuration(total) + "</span>"
+        '<span class="mono">' + utils.escapeHtml(race.paceText || utils.formatPace(race.paceSeconds)) + "/km</span>",
+        '<span class="mono">total ' + utils.escapeHtml(race.totalText || utils.formatDuration(total)) + "</span>"
       ];
       if (shoe) meta.push(utils.escapeHtml(shoe.name));
       rows += '<li class="list-item">' +
@@ -70,7 +70,8 @@
     const editing = Boolean(race);
     const active = store.activeShoe();
     const shoeId = editing ? race.shoeId : (active ? active.id : "");
-    const total = editing ? (race.totalSeconds || utils.estimateRaceSeconds(race.distanceKm, race.paceSeconds)) : null;
+    const total = editing ? (race.totalText || (race.totalSeconds ? utils.formatDuration(race.totalSeconds) : "")) : "";
+    const pace = editing ? (race.paceText || (race.paceSeconds ? utils.formatPace(race.paceSeconds) : "")) : "";
 
     return '<form id="race-form" class="form-grid" novalidate' + (editing ? ' data-id="' + utils.escapeHtml(race.id) + '"' : "") + ">" +
       '<div class="field"><label for="race-name">Nome da prova</label>' +
@@ -80,10 +81,10 @@
         '<div class="field"><label for="race-distance">Distância (km)</label><input id="race-distance" name="distance" class="mono-input" type="text" inputmode="decimal" required value="' + utils.escapeHtml(editing ? utils.formatDistance(race.distanceKm) : "") + '" placeholder="21.1"></div>' +
       "</div>" +
       '<div class="form-row">' +
-        '<div class="field"><label for="race-total">Tempo total (hh:mm:ss ou mm:ss)</label><input id="race-total" name="total" class="mono-input" type="text" inputmode="numeric" required value="' + utils.escapeHtml(total ? utils.formatDuration(total) : "") + '" placeholder="02:05:30"></div>' +
-        '<div class="field"><label for="race-pace">Pace (mm:ss/km)</label><input id="race-pace" name="pace" class="mono-input" type="text" inputmode="numeric" required value="' + utils.escapeHtml(editing && race.paceSeconds ? utils.formatPace(race.paceSeconds) : "") + '" placeholder="05:10"></div>' +
+        '<div class="field"><label for="race-total">Tempo total (ex.: 1:08:46)</label><input id="race-total" name="total" class="mono-input" type="text" required value="' + utils.escapeHtml(total) + '" placeholder="1:08:46" autocapitalize="off" autocomplete="off" spellcheck="false"></div>' +
+        '<div class="field"><label for="race-pace">Pace (ex.: 6\'39\'\' ou 06:39)</label><input id="race-pace" name="pace" class="mono-input" type="text" required value="' + utils.escapeHtml(pace) + '" placeholder="6\'39\'\'" autocapitalize="off" autocomplete="off" spellcheck="false"></div>' +
       "</div>" +
-      '<p class="hint">Informe o tempo total e o pace desejados; os campos são independentes.</p>' +
+      '<p class="hint">Tempo total e pace são independentes. Use os formatos dos exemplos.</p>' +
       '<div class="field"><label for="race-shoe">Tênis (opcional)</label><select id="race-shoe" name="shoeId">' + shoeOptions(shoeId) + "</select></div>" +
       '<p id="race-error" class="form-error" role="alert" hidden></p>' +
       '<div class="form-actions">' +
@@ -137,7 +138,7 @@
     const total = utils.parseDuration(form.elements.total.value);
     const pace = utils.parsePace(form.elements.pace.value);
     if (!distance || !total || !pace) {
-      error.textContent = "Preencha distância em km, tempo total (hh:mm:ss ou mm:ss) e pace (mm:ss/km).";
+      error.textContent = "Preencha distância em km, tempo total (ex.: 1:08:46) e pace (ex.: 6'39'' ou 06:39).";
       error.hidden = false;
       return;
     }
@@ -147,7 +148,9 @@
       date: date,
       distanceKm: distance,
       totalSeconds: total,
+      totalText: form.elements.total.value.trim(),
       paceSeconds: pace,
+      paceText: form.elements.pace.value.trim(),
       shoeId: form.elements.shoeId.value
     };
     if (form.dataset.id) {

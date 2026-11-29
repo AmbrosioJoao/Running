@@ -85,8 +85,8 @@
       const detail = [];
       if (race) detail.push("Prova oficial");
       if (workout.distanceKm) detail.push(utils.formatDistance(workout.distanceKm) + " km");
-      if (workout.totalSeconds) detail.push("total " + utils.formatDuration(workout.totalSeconds));
-      if (workout.paceSeconds) detail.push(utils.formatPace(workout.paceSeconds) + "/km");
+      if (workout.totalSeconds) detail.push("total " + (workout.totalText || utils.formatDuration(workout.totalSeconds)));
+      if (workout.paceSeconds) detail.push((workout.paceText || utils.formatPace(workout.paceSeconds)) + "/km");
       const shoe = store.findShoe(workout.shoeId);
       if (shoe) detail.push(shoe.name);
       const title = race ? "Corrida · " + utils.escapeHtml(race.name) : TYPE_LABELS[workout.type];
@@ -121,8 +121,8 @@
     const editing = Boolean(workout);
     const type = editing ? workout.type : "corrida";
     const distance = editing && workout.distanceKm ? utils.formatDistance(workout.distanceKm) : "";
-    const total = editing && workout.totalSeconds ? utils.formatDuration(workout.totalSeconds) : "";
-    const pace = editing && workout.paceSeconds ? utils.formatPace(workout.paceSeconds) : "";
+    const total = editing ? (workout.totalText || (workout.totalSeconds ? utils.formatDuration(workout.totalSeconds) : "")) : "";
+    const pace = editing ? (workout.paceText || (workout.paceSeconds ? utils.formatPace(workout.paceSeconds) : "")) : "";
     const active = store.activeShoe();
     const shoeId = editing ? workout.shoeId : (active ? active.id : "");
     const options = shoeOptions(shoeId, type === "tiros");
@@ -137,11 +137,11 @@
       '<div id="field-distance" class="field"><label for="workout-distance">Distância (km)</label>' +
         '<input id="workout-distance" name="distance" class="mono-input" type="text" inputmode="decimal" placeholder="Ex.: 8.5" value="' + utils.escapeHtml(distance) + '">' +
         '<span class="hint">Use ponto ou vírgula para decimais.</span></div>' +
-      '<div id="field-total" class="field"><label for="workout-total">Tempo total (hh:mm:ss ou mm:ss)</label>' +
-        '<input id="workout-total" name="total" class="mono-input" type="text" inputmode="numeric" required placeholder="Ex.: 42:30" value="' + utils.escapeHtml(total) + '">' +
+      '<div id="field-total" class="field"><label for="workout-total">Tempo total (ex.: 1:08:46)</label>' +
+        '<input id="workout-total" name="total" class="mono-input" type="text" required placeholder="1:08:46" value="' + utils.escapeHtml(total) + '" autocapitalize="off" autocomplete="off" spellcheck="false">' +
         '<span class="hint">Informe o tempo total e o pace desejados.</span></div>' +
-      '<div id="field-pace" class="field"><label for="workout-pace">Pace (mm:ss por km)</label>' +
-        '<input id="workout-pace" name="pace" class="mono-input" type="text" inputmode="numeric" required placeholder="05:10" value="' + utils.escapeHtml(pace) + '"></div>' +
+      '<div id="field-pace" class="field"><label for="workout-pace">Pace (ex.: 6\'39\'\' ou 06:39)</label>' +
+        '<input id="workout-pace" name="pace" class="mono-input" type="text" required placeholder="6\'39\'\'" value="' + utils.escapeHtml(pace) + '" autocapitalize="off" autocomplete="off" spellcheck="false"></div>' +
       '<div id="field-shoe" class="field"><label for="workout-shoe">Tênis</label>' +
         '<select id="workout-shoe" name="shoeId">' + options + "</select></div>" +
       '<p id="workout-error" class="form-error" role="alert" hidden></p>' +
@@ -245,7 +245,7 @@
       total = utils.parseDuration(form.elements.total.value);
       pace = utils.parsePace(form.elements.pace.value);
       if (!total || !pace) {
-        error.textContent = "Informe o tempo total (hh:mm:ss ou mm:ss) e o pace (mm:ss/km).";
+        error.textContent = "Informe o tempo total (ex.: 1:08:46) e o pace (ex.: 6'39'' ou 06:39).";
         error.hidden = false;
         return;
       }
@@ -256,7 +256,9 @@
       type: type,
       distanceKm: distance,
       totalSeconds: total,
+      totalText: type === "corrida" ? form.elements.total.value.trim() : "",
       paceSeconds: pace,
+      paceText: type === "corrida" ? form.elements.pace.value.trim() : "",
       shoeId: type === "calistenia" ? "" : form.elements.shoeId.value
     };
     if (form.dataset.id) {

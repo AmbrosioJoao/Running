@@ -72,7 +72,9 @@
   }
 
   function parsePace(value) {
-    const match = /^\s*(\d{1,3}):([0-5]\d)\s*$/.exec(String(value || ""));
+    const text = String(value || "").trim();
+    let match = /^(\d{1,3}):([0-5]\d)$/.exec(text);
+    if (!match) match = /^(\d{1,3})\s*['’′]\s*([0-5]\d)\s*(?:''|"|”|″|'’|’’)?$/.exec(text);
     if (!match) return null;
     return Number(match[1]) * 60 + Number(match[2]);
   }
