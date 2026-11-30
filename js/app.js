@@ -50,15 +50,24 @@
     });
   }
 
-  function onAuthenticated() {
+  async function onAuthenticated() {
     ["store", "backup", "shoes", "calendar", "charts", "races"].forEach(function (name) {
       const module = Run[name];
       if (module && typeof module.init === "function") module.init();
     });
+    if (Run.sync && typeof Run.sync.applyPublished === "function") {
+      try { Run.sync.applyPublished(); } catch (error) {}
+    }
     let saved = "calendario";
     try { saved = sessionStorage.getItem(TAB_KEY) || "calendario"; } catch (error) { saved = "calendario"; }
     setTab(saved);
     refreshAll();
+    if (Run.sync && typeof Run.sync.pull === "function") {
+      try {
+        const result = await Run.sync.pull();
+        if (result && result.ok) refreshAll();
+      } catch (error) {}
+    }
   }
 
   function init() {

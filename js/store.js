@@ -2,6 +2,7 @@
   const Run = window.Run = window.Run || {};
   const utils = Run.utils;
   const STORAGE_KEY = "running.data.v1";
+  const CHANGE_KEY = "running.changedAt";
 
   function emptyState() {
     return {
@@ -135,6 +136,10 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       state = raw ? normalizeState(JSON.parse(raw)) : emptyState();
       save();
+      if (raw && !localStorage.getItem(CHANGE_KEY) &&
+          (state.workouts.length || state.officialRaces.length || state.weights.length)) {
+        setLastChange(Date.now());
+      }
     } catch (error) {
       state = emptyState();
     }
@@ -151,7 +156,23 @@
     }
   }
 
+  function lastChange() {
+    try {
+      const value = Number(localStorage.getItem(CHANGE_KEY));
+      return Number.isFinite(value) ? value : 0;
+    } catch (error) {
+      return 0;
+    }
+  }
+
+  function setLastChange(value) {
+    try {
+      localStorage.setItem(CHANGE_KEY, String(Number(value) || 0));
+    } catch (error) {}
+  }
+
   function commit() {
+    setLastChange(Date.now());
     save();
     if (Run.ui) Run.ui.refreshAll();
   }
@@ -350,6 +371,15 @@
     return true;
   }
 
+  function snapshot() {
+    return normalizeState(state);
+  }
+
+  function replaceState(raw) {
+    state = normalizeState(raw);
+    save();
+  }
+
   function init() {
     load();
   }
@@ -383,6 +413,11 @@
     mileageForShoe: mileageForShoe,
     exportData: exportData,
     replaceAll: replaceAll,
+    normalizeState: normalizeState,
+    snapshot: snapshot,
+    replaceState: replaceState,
+    lastChange: lastChange,
+    setLastChange: setLastChange,
     save: save
   };
 })();
