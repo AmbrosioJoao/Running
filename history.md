@@ -211,6 +211,7 @@ Priorizar leitura confortável, simplicidade extrema e estética de tela E-Ink, 
 - Firefox headless deste ambiente falha com `RenderCompositorSWGL failed mapping default framebuffer` — não usar para smoke tests; usar Node + servidor HTTP local.
 - Commits e pushes incrementais estão sendo feitos porque o usuário pediu explicitamente a execução de `AGENTS.md` (seção 7 exige commits e push progressivo).
 - Servir localmente com `python3 -m http.server 8765` na pasta do projeto e acessar `http://localhost:8765`.
+- Cache do GitHub Pages: `Cache-Control: max-age=600`; os assets em `index.html` usam `?v=AAAA-MMDD-N`, que deve ser incrementado a cada deploy para forçar atualização no navegador.
 - Arquivos JS atuais: `js/utils.js` (datas, pace, distância, escape, SHA-256 puro + WebCrypto), `js/store.js` (estado/persistência), `js/auth.js` (login hash, sessão, logout), `js/backup.js` (exportar/importar JSON), `js/shoes.js` (gestão de tênis), `js/calendar.js` (calendário/treinos), `js/charts.js` (gráficos SVG), `js/races.js` (provas oficiais), `js/app.js` (tabs, modal, toast, bootstrap).
 - Ordem de carregamento dos scripts em `index.html`: utils → store → auth → backup → shoes → calendar → charts → races → app.
 - Chave de persistência: `running.data.v1` (`localStorage`), com `{ shoes, workouts, officialRaces, weights }`. Sessão em `sessionStorage` (`running.session`).
