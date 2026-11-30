@@ -21,7 +21,7 @@
 ## 2. Visão Geral do Projeto
 
 Aplicação web minimalista de uso pessoal para:
-- Registro de treinos (corrida, tiros e calistenia)
+- Registro de treinos (corrida, tiros, calistenia e regenerativo)
 - Controle de quilometragem por tênis
 - Histórico de corridas oficiais
 - Análise gráfica contínua de evolução
@@ -92,12 +92,14 @@ Priorizar leitura confortável, simplicidade extrema e estética de tela E-Ink, 
   2. **Tiros**
      - `Distância` em km ou metros (deixar unidade clara no campo)
      - `Tênis` opcional/padrão ativo para contabilizar desgaste
-  3. **Calistenia**
-     - Sem campos adicionais (apenas marcação do treino no dia)
+   3. **Calistenia**
+      - Sem campos adicionais (apenas marcação do treino no dia)
+   4. **Regenerativo**
+      - Sem campos adicionais (apenas marcação do treino no dia)
 - Indicadores visuais discretos (monocromáticos/ícones simples) nos dias com treino.
 
 ### Aba 2: Gráficos (somente Corrida)
-- **Filtro obrigatório:** considerar **apenas** registros do tipo `Corrida` (ignorar `Tiros` e `Calistenia`).
+- **Filtro obrigatório:** considerar **apenas** registros do tipo `Corrida` (ignorar `Tiros`, `Calistenia` e `Regenerativo`).
 - **Dois gráficos independentes:**
   1. **Pace** (`mm:ss/km`) — tooltips e eixo Y formatados como tempo (`05:20`), **nunca** decimal puro.
   2. **Distância** (`km`).
@@ -134,7 +136,7 @@ Priorizar leitura confortável, simplicidade extrema e estética de tela E-Ink, 
     {
       "id": "uuid",
       "date": "2026-11-27",
-      "type": "corrida | tiros | calistenia",
+      "type": "corrida | tiros | calistenia | regenerativo",
       "distanceKm": 10.0,
       "paceSeconds": 315,
       "shoeId": "uuid"
@@ -190,6 +192,7 @@ Priorizar leitura confortável, simplicidade extrema e estética de tela E-Ink, 
 - [x] `chore: validação de build de produção e ajustes finais de responsividade` — commit `0e6bb63`, sintaxe, 3 smoke tests, Pages HTTP 200 e status `built` com CSS final publicado, ajustes mobile
 - [x] `chore: registra status final do deploy no history.md` — commit `5e65b64`
 - [x] `feat: adiciona ícone do Snoopy no topo e favicon PNG transparente` — commit `95fb12f`, `assets/snoopy.png`, `favicon.png`, `index.html`, `styles.css`
+- [x] `feat: adiciona tipo de treino regenerativo` — `js/calendar.js`, `js/store.js`, documentação; sem campos extras, marcador `R`, fora de gráficos e quilometragem
 
 ### Pendente
 - Nenhum item funcional pendente.
@@ -207,9 +210,9 @@ Priorizar leitura confortável, simplicidade extrema e estética de tela E-Ink, 
 - Tênis inicial criado automaticamente: "Tênis padrão" (ativo); usuário pode renomear, criar outros, ativar e arquivar.
 - Exclusão de tênis é bloqueada se houver registros vinculados; use arquivamento nesse caso.
 - Backup JSON: botões no rodapé; exporta `{version, exportedAt, data}` e importa com confirmação de substituição.
-- Calendário: começa sempre no mês atual; botão "anterior" desabilitado no mês atual; dias passados aparecem acinzentados e não clicáveis. Indicadores: `C` corrida, `T` tiros, `F` calistenia.
+- Calendário: começa sempre no mês atual; botão "anterior" desabilitado no mês atual; dias passados aparecem acinzentados e não clicáveis. Indicadores: `C` corrida, `T` tiros, `F` calistenia, `R` regenerativo.
 - Um dia pode ter vários treinos; modal do dia lista, edita e exclui cada um, com botão "Novo treino".
-- Distância de tiros é informada em **km** (campo rotulado "Distância (km)"); pace apenas para corrida; tênis obrigatório na corrida e opcional em tiros; calistenia sem campos extras.
+- Distância de tiros é informada em **km** (campo rotulado "Distância (km)"); pace apenas para corrida; tênis obrigatório na corrida e opcional em tiros; calistenia e regenerativo sem campos extras.
 - Gráficos: SVG puro (sem libs), eixo X categórico pela sequência de corridas (sem gaps), tooltip `<title>` com data exata, eixo Y do pace em `mm:ss`. Períodos (meses e anos) gerados a partir dos registros + mês/ano atuais; múltiplas caixas de seleção; cores distintas apenas nesta aba; legenda por período.
 - Na comparação, curvas são alinhadas por índice (1ª, 2ª, ... corrida de cada período). Tooltip inclui período + data + valor.
 - Corridas oficiais: lista ordenada por data (mais recente primeiro), tempo total = distância × pace formatado `mm:ss`/`hh:mm:ss`, RP calculado como menor pace entre provas de mesma distância clássica (5/10/21,1/42,2 km). Tênis opcional entra na quilometragem.

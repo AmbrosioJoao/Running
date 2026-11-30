@@ -2,8 +2,9 @@
   const Run = window.Run = window.Run || {};
   const utils = Run.utils;
   const store = Run.store;
-  const TYPE_LABELS = { corrida: "Corrida", tiros: "Tiros", calistenia: "Calistenia" };
-  const TYPE_MARKS = { corrida: "C", tiros: "T", calistenia: "F" };
+  const TYPE_LABELS = { corrida: "Corrida", tiros: "Tiros", calistenia: "Calistenia", regenerativo: "Regenerativo" };
+  const TYPE_MARKS = { corrida: "C", tiros: "T", calistenia: "F", regenerativo: "R" };
+  const NO_EXTRA_FIELDS = ["calistenia", "regenerativo"];
   let cursor = null;
 
   function monthStart(date) {
@@ -73,7 +74,7 @@
       "</div>" +
       '<div class="calendar-weekdays" aria-hidden="true"><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span></div>' +
       '<div class="calendar-grid">' + cells + "</div>" +
-      '<p class="hint calendar-legend"><span class="day-mark">C</span> Corrida <span class="day-mark">T</span> Tiros <span class="day-mark">F</span> Calistenia</p>' +
+      '<p class="hint calendar-legend"><span class="day-mark">C</span> Corrida <span class="day-mark">T</span> Tiros <span class="day-mark">F</span> Calistenia <span class="day-mark">R</span> Regenerativo</p>' +
     "</div>";
   }
 
@@ -157,10 +158,11 @@
     const form = body.querySelector("#workout-form");
     if (!form) return;
     const type = form.elements.type.value;
-    body.querySelector("#field-distance").hidden = type === "calistenia";
+    const noExtraFields = NO_EXTRA_FIELDS.indexOf(type) >= 0;
+    body.querySelector("#field-distance").hidden = noExtraFields;
     body.querySelector("#field-total").hidden = type !== "corrida";
     body.querySelector("#field-pace").hidden = type !== "corrida";
-    body.querySelector("#field-shoe").hidden = type === "calistenia";
+    body.querySelector("#field-shoe").hidden = noExtraFields;
   }
 
   function renderDay(date) {
@@ -233,7 +235,7 @@
     let total = null;
     let pace = null;
 
-    if (type !== "calistenia") {
+    if (NO_EXTRA_FIELDS.indexOf(type) < 0) {
       distance = utils.parseDistance(form.elements.distance.value);
       if (!distance) {
         error.textContent = "Informe uma distância válida em km (ex.: 8.5).";
@@ -259,7 +261,7 @@
       totalText: type === "corrida" ? form.elements.total.value.trim() : "",
       paceSeconds: pace,
       paceText: type === "corrida" ? form.elements.pace.value.trim() : "",
-      shoeId: type === "calistenia" ? "" : form.elements.shoeId.value
+      shoeId: NO_EXTRA_FIELDS.indexOf(type) >= 0 ? "" : form.elements.shoeId.value
     };
     if (form.dataset.id) {
       store.updateWorkout(form.dataset.id, data);

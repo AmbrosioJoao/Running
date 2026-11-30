@@ -22,7 +22,7 @@
 
   function normalizeWorkout(workout) {
     const date = utils.parseISODate(workout && workout.date) ? String(workout.date) : utils.todayISO();
-    const type = ["corrida", "tiros", "calistenia"].indexOf(workout && workout.type) >= 0 ? workout.type : "corrida";
+    const type = ["corrida", "tiros", "calistenia", "regenerativo"].indexOf(workout && workout.type) >= 0 ? workout.type : "corrida";
     const distance = utils.parseDistance(workout && workout.distanceKm);
     let total = Number(workout && workout.totalSeconds);
     let pace = Number(workout && workout.paceSeconds);

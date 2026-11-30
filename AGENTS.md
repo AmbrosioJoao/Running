@@ -1,7 +1,7 @@
 # AGENTS.md — Diário de Corrida (Running Tracker)
 
 ## 1. Visão Geral do Projeto
-Aplicação web minimalista de uso pessoal para registro de treinos (corrida, tiros e calistenia), controle de quilometragem por tênis, histórico de corridas oficiais e análise gráfica contínua de evolução.
+Aplicação web minimalista de uso pessoal para registro de treinos (corrida, tiros, calistenia e regenerativo), controle de quilometragem por tênis, histórico de corridas oficiais e análise gráfica contínua de evolução.
 
 ---
 
@@ -53,12 +53,14 @@ A interface deve priorizar leitura confortável, simplicidade extrema e estétic
   2. **Tiros:**
      - `Distância` (em km ou metros — deixar unidade clara no campo)
      - `Tênis` (opcional/padrão ativo para contabilizar desgaste)
-  3. **Calistenia:**
-     - Sem campos adicionais (apenas marcação do treino no dia).
+   3. **Calistenia:**
+      - Sem campos adicionais (apenas marcação do treino no dia).
+   4. **Regenerativo:**
+      - Sem campos adicionais (apenas marcação do treino no dia).
 - Indicadores visuais discretos (monocromáticos/ícones simples) nos dias do calendário mostrando qual treino foi realizado.
 
 ### Aba 2: Gráficos (Exclusivo para Corrida)
-- **Filtro obrigatório:** Considerar **somente** registros do tipo `Corrida` (ignorar `Tiros` e `Calistenia`).
+- **Filtro obrigatório:** Considerar **somente** registros do tipo `Corrida` (ignorar `Tiros`, `Calistenia` e `Regenerativo`).
 - **Dois gráficos independentes:**
   1. **Gráfico de Pace** (`mm:ss/km` — formatar tooltips e eixo Y como tempo, ex.: `05:20`, nunca como decimal puro).
   2. **Gráfico de Distância** (`km`).
@@ -94,7 +96,7 @@ A interface deve priorizar leitura confortável, simplicidade extrema e estétic
     {
       "id": "uuid",
       "date": "2026-11-27",
-      "type": "corrida | tiros | calistenia",
+      "type": "corrida | tiros | calistenia | regenerativo",
       "distanceKm": 10.0,
       "paceSeconds": 315,
       "shoeId": "uuid"
