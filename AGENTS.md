@@ -41,7 +41,7 @@ A interface deve priorizar leitura confortável, simplicidade extrema e estétic
 ### Recurso Global: Gestão de Tênis
 - Acessível globalmente (ex.: no cabeçalho ou modal/drawer rápido).
 - Permitir cadastrar novos tênis (nome/modelo), definir um tênis como **padrão (ativo)** e arquivar tênis antigos.
-- Exibir a **quilometragem acumulada (km)** de cada tênis automaticamente, somando as distâncias das corridas vinculadas a ele.
+- Exibir a **quilometragem acumulada (km)** de cada tênis automaticamente, somando as distâncias de corridas, tiros e regenerativos vinculados a ele.
 
 ### Aba 1: Calendário de Treinos
 - Exibição mensal dinâmica, iniciando na data atual do sistema e avançando indefinidamente.
@@ -56,14 +56,15 @@ A interface deve priorizar leitura confortável, simplicidade extrema e estétic
    3. **Calistenia:**
       - Sem campos adicionais (apenas marcação do treino no dia).
    4. **Regenerativo:**
-      - Sem campos adicionais (apenas marcação do treino no dia).
+      - `Distância` (em km, opcional; quando informada entra na quilometragem do tênis).
+      - `Tênis` (opcional/padrão ativo).
 - Indicadores visuais discretos (monocromáticos/ícones simples) nos dias do calendário mostrando qual treino foi realizado.
 
 ### Aba 2: Gráficos (Exclusivo para Corrida)
 - **Filtro obrigatório:** Considerar **somente** registros do tipo `Corrida` (ignorar `Tiros`, `Calistenia` e `Regenerativo`).
 - **Dois gráficos independentes:**
   1. **Gráfico de Pace** (`mm:ss/km` — formatar tooltips e eixo Y como tempo, ex.: `05:20`, nunca como decimal puro).
-  2. **Gráfico de Distância** (`km`).
+   2. **Gráfico de Distância** (`km`), com a somatória de km do período selecionado ao lado do título (discreta, somando todos os treinos com distância).
 - **Regra crítica — Gráficos Contínuos (Sem Gaps):**
   - O usuário costuma correr apenas de segunda a sexta (e pode faltar em alguns dias).
   - **NÃO** usar eixo X temporal com dias vazios que geram quebras/buracos na linha.

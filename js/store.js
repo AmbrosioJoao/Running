@@ -282,7 +282,7 @@
   function mileageForShoe(id) {
     let total = 0;
     state.workouts.forEach(function (workout) {
-      if (workout.shoeId === id && (workout.type === "corrida" || workout.type === "tiros")) {
+      if (workout.shoeId === id && (workout.type === "corrida" || workout.type === "tiros" || workout.type === "regenerativo")) {
         total += Number(workout.distanceKm) || 0;
       }
     });

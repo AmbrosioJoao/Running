@@ -581,6 +581,13 @@ input.mono, .mono-input {
   height: auto;
 }
 
+.chart-total {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
+}
+
 .chart-legend {
   display: flex;
   gap: 16px;

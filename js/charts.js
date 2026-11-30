@@ -144,6 +144,19 @@
     "</div>";
   }
 
+  function totalsHtml() {
+    if (!selected.length) return "";
+    const workouts = store.workouts();
+    const totals = selected.map(function (period) {
+      const total = workouts.reduce(function (sum, workout) {
+        return utils.inPeriod(workout.date, period) ? sum + (Number(workout.distanceKm) || 0) : sum;
+      }, 0);
+      return '<span class="mono">' + utils.escapeHtml(utils.periodLabel(period)) + " " +
+        utils.formatDistance(Math.round(total * 10) / 10) + " km</span>";
+    });
+    return '<span class="hint chart-total" title="Soma de todos os treinos com distância no período">Total: ' + totals.join(" · ") + "</span>";
+  }
+
   function render() {
     const container = document.getElementById("charts-view");
     const periods = availablePeriods();
@@ -154,7 +167,7 @@
     const distanceSeries = seriesFor("distance");
     container.innerHTML = controlsHtml() +
       '<div class="card chart-card"><div class="card-header"><h3>Pace (mm:ss/km)</h3><span class="hint">Quanto menor, melhor</span></div>' + chartHtml(paceSeries, "pace") + "</div>" +
-      '<div class="card chart-card"><div class="card-header"><h3>Distância (km)</h3></div>' + chartHtml(distanceSeries, "distance") + '</div>';
+      '<div class="card chart-card"><div class="card-header"><h3>Distância (km)</h3>' + totalsHtml() + "</div>" + chartHtml(distanceSeries, "distance") + '</div>';
   }
 
   function init() {

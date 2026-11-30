@@ -80,7 +80,7 @@ Priorizar leitura confortável, simplicidade extrema e estética de tela E-Ink, 
 - Cadastrar novos tênis (nome/modelo).
 - Definir um tênis como **padrão (ativo)**.
 - Arquivar tênis antigos.
-- Exibir **quilometragem acumulada (km)** automaticamente, somando distâncias das corridas vinculadas a ele.
+- Exibir **quilometragem acumulada (km)** automaticamente, somando distâncias de corridas, tiros e regenerativos vinculados a ele.
 
 ### Aba 1: Calendário de Treinos
 - Exibição mensal dinâmica, iniciando na data atual do sistema e avançando indefinidamente.
@@ -95,14 +95,15 @@ Priorizar leitura confortável, simplicidade extrema e estética de tela E-Ink, 
    3. **Calistenia**
       - Sem campos adicionais (apenas marcação do treino no dia)
    4. **Regenerativo**
-      - Sem campos adicionais (apenas marcação do treino no dia)
+      - `Distância` em km, opcional (quando informada entra na quilometragem do tênis)
+      - `Tênis` opcional/padrão ativo
 - Indicadores visuais discretos (monocromáticos/ícones simples) nos dias com treino.
 
 ### Aba 2: Gráficos (somente Corrida)
 - **Filtro obrigatório:** considerar **apenas** registros do tipo `Corrida` (ignorar `Tiros`, `Calistenia` e `Regenerativo`).
 - **Dois gráficos independentes:**
   1. **Pace** (`mm:ss/km`) — tooltips e eixo Y formatados como tempo (`05:20`), **nunca** decimal puro.
-  2. **Distância** (`km`).
+   2. **Distância** (`km`), com somatória discreta do período ao lado do título (todos os treinos com distância).
 - **Regra crítica — gráficos contínuos sem gaps:**
   - O usuário corre apenas de segunda a sexta (e pode faltar).
   - **NÃO** usar eixo X temporal com dias vazios (gera quebras na linha).
@@ -192,7 +193,8 @@ Priorizar leitura confortável, simplicidade extrema e estética de tela E-Ink, 
 - [x] `chore: validação de build de produção e ajustes finais de responsividade` — commit `0e6bb63`, sintaxe, 3 smoke tests, Pages HTTP 200 e status `built` com CSS final publicado, ajustes mobile
 - [x] `chore: registra status final do deploy no history.md` — commit `5e65b64`
 - [x] `feat: adiciona ícone do Snoopy no topo e favicon PNG transparente` — commit `95fb12f`, `assets/snoopy.png`, `favicon.png`, `index.html`, `styles.css`
-- [x] `feat: adiciona tipo de treino regenerativo` — `js/calendar.js`, `js/store.js`, documentação; sem campos extras, marcador `R`, fora de gráficos e quilometragem
+- [x] `feat: adiciona tipo de treino regenerativo` — commit `f469faf`, `js/calendar.js`, `js/store.js`, documentação; marcador `R`
+- [x] `feat: distância no regenerativo e total de km por período nos gráficos` — `js/calendar.js`, `js/store.js`, `js/charts.js`, `styles.css`, documentação
 
 ### Pendente
 - Nenhum item funcional pendente.
@@ -206,13 +208,13 @@ Priorizar leitura confortável, simplicidade extrema e estética de tela E-Ink, 
 - Arquivos JS atuais: `js/utils.js` (datas, pace, distância, escape, SHA-256 puro + WebCrypto), `js/store.js` (estado/persistência), `js/auth.js` (login hash, sessão, logout), `js/backup.js` (exportar/importar JSON), `js/shoes.js` (gestão de tênis), `js/calendar.js` (calendário/treinos), `js/charts.js` (gráficos SVG), `js/races.js` (provas oficiais), `js/app.js` (tabs, modal, toast, bootstrap).
 - Ordem de carregamento dos scripts em `index.html`: utils → store → auth → backup → shoes → calendar → charts → races → app.
 - Chave de persistência: `running.data.v1` (`localStorage`), com `{ shoes, workouts, officialRaces }`. Sessão em `sessionStorage` (`running.session`).
-- Quilometragem do tênis soma: corridas + tiros + provas oficiais vinculadas (tiros entram por "desgaste", conforme seção 5).
+- Quilometragem do tênis soma: corridas + tiros + regenerativos + provas oficiais vinculadas (tiros e regenerativos entram por "desgaste", conforme seção 5).
 - Tênis inicial criado automaticamente: "Tênis padrão" (ativo); usuário pode renomear, criar outros, ativar e arquivar.
 - Exclusão de tênis é bloqueada se houver registros vinculados; use arquivamento nesse caso.
 - Backup JSON: botões no rodapé; exporta `{version, exportedAt, data}` e importa com confirmação de substituição.
 - Calendário: começa sempre no mês atual; botão "anterior" desabilitado no mês atual; dias passados aparecem acinzentados e não clicáveis. Indicadores: `C` corrida, `T` tiros, `F` calistenia, `R` regenerativo.
 - Um dia pode ter vários treinos; modal do dia lista, edita e exclui cada um, com botão "Novo treino".
-- Distância de tiros é informada em **km** (campo rotulado "Distância (km)"); pace apenas para corrida; tênis obrigatório na corrida e opcional em tiros; calistenia e regenerativo sem campos extras.
+- Distância de tiros e regenerativo é informada em **km** (campo rotulado "Distância (km)"); pace apenas para corrida; tênis obrigatório na corrida e opcional em tiros/regenerativo; calistenia sem campos extras; distância do regenerativo é opcional.
 - Gráficos: SVG puro (sem libs), eixo X categórico pela sequência de corridas (sem gaps), tooltip `<title>` com data exata, eixo Y do pace em `mm:ss`. Períodos (meses e anos) gerados a partir dos registros + mês/ano atuais; múltiplas caixas de seleção; cores distintas apenas nesta aba; legenda por período.
 - Na comparação, curvas são alinhadas por índice (1ª, 2ª, ... corrida de cada período). Tooltip inclui período + data + valor.
 - Corridas oficiais: lista ordenada por data (mais recente primeiro), tempo total = distância × pace formatado `mm:ss`/`hh:mm:ss`, RP calculado como menor pace entre provas de mesma distância clássica (5/10/21,1/42,2 km). Tênis opcional entra na quilometragem.
