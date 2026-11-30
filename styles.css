@@ -585,7 +585,18 @@ input.mono, .mono-input {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
-  font-size: 0.75rem;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface-light);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.chart-total .mono {
+  font-weight: 700;
 }
 
 .chart-legend {
