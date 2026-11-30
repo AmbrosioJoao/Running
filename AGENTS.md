@@ -60,11 +60,12 @@ A interface deve priorizar leitura confortável, simplicidade extrema e estétic
       - `Tênis` (opcional/padrão ativo).
 - Indicadores visuais discretos (monocromáticos/ícones simples) nos dias do calendário mostrando qual treino foi realizado.
 
-### Aba 2: Gráficos (Exclusivo para Corrida)
-- **Filtro obrigatório:** Considerar **somente** registros do tipo `Corrida` (ignorar `Tiros`, `Calistenia` e `Regenerativo`).
-- **Dois gráficos independentes:**
+### Aba 2: Gráficos (Corrida e Peso)
+- **Filtro obrigatório dos gráficos de corrida:** Considerar **somente** registros do tipo `Corrida` (ignorar `Tiros`, `Calistenia` e `Regenerativo`).
+- **Gráficos independentes:**
   1. **Gráfico de Pace** (`mm:ss/km` — formatar tooltips e eixo Y como tempo, ex.: `05:20`, nunca como decimal puro).
    2. **Gráfico de Distância** (`km`), com a somatória de km do período selecionado ao lado do título (discreta, somando todos os treinos com distância).
+   3. **Gráfico de Peso** (`kg`), com registro de **no máximo 1 peso por dia**, podendo ser editado; formulário e lista para editar/excluir pesagens.
 - **Regra crítica — Gráficos Contínuos (Sem Gaps):**
   - O usuário costuma correr apenas de segunda a sexta (e pode faltar em alguns dias).
   - **NÃO** usar eixo X temporal com dias vazios que geram quebras/buracos na linha.
@@ -112,6 +113,9 @@ A interface deve priorizar leitura confortável, simplicidade extrema e estétic
       "paceSeconds": 310,
       "shoeId": "uuid"
     }
+  ],
+  "weights": [
+    { "id": "uuid", "date": "2026-11-27", "weightKg": 72.5 }
   ]
 }
 ```

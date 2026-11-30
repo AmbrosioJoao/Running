@@ -99,11 +99,12 @@ Priorizar leitura confortável, simplicidade extrema e estética de tela E-Ink, 
       - `Tênis` opcional/padrão ativo
 - Indicadores visuais discretos (monocromáticos/ícones simples) nos dias com treino.
 
-### Aba 2: Gráficos (somente Corrida)
-- **Filtro obrigatório:** considerar **apenas** registros do tipo `Corrida` (ignorar `Tiros`, `Calistenia` e `Regenerativo`).
-- **Dois gráficos independentes:**
+### Aba 2: Gráficos (Corrida e Peso)
+- **Filtro obrigatório dos gráficos de corrida:** considerar **apenas** registros do tipo `Corrida` (ignorar `Tiros`, `Calistenia` e `Regenerativo`).
+- **Gráficos independentes:**
   1. **Pace** (`mm:ss/km`) — tooltips e eixo Y formatados como tempo (`05:20`), **nunca** decimal puro.
    2. **Distância** (`km`), com somatória discreta do período ao lado do título (todos os treinos com distância).
+   3. **Peso** (`kg`) — no máximo 1 registro por dia, editável; formulário e lista para editar/excluir pesagens.
 - **Regra crítica — gráficos contínuos sem gaps:**
   - O usuário corre apenas de segunda a sexta (e pode faltar).
   - **NÃO** usar eixo X temporal com dias vazios (gera quebras na linha).
@@ -152,6 +153,9 @@ Priorizar leitura confortável, simplicidade extrema e estética de tela E-Ink, 
       "paceSeconds": 310,
       "shoeId": "uuid"
     }
+  ],
+  "weights": [
+    { "id": "uuid", "date": "2026-11-27", "weightKg": 72.5 }
   ]
 }
 ```
@@ -194,7 +198,9 @@ Priorizar leitura confortável, simplicidade extrema e estética de tela E-Ink, 
 - [x] `chore: registra status final do deploy no history.md` — commit `5e65b64`
 - [x] `feat: adiciona ícone do Snoopy no topo e favicon PNG transparente` — commit `95fb12f`, `assets/snoopy.png`, `favicon.png`, `index.html`, `styles.css`
 - [x] `feat: adiciona tipo de treino regenerativo` — commit `f469faf`, `js/calendar.js`, `js/store.js`, documentação; marcador `R`
-- [x] `feat: distância no regenerativo e total de km por período nos gráficos` — `js/calendar.js`, `js/store.js`, `js/charts.js`, `styles.css`, documentação
+- [x] `feat: distância no regenerativo e total de km por período nos gráficos` — commit `399a746`, `js/calendar.js`, `js/store.js`, `js/charts.js`, `styles.css`, documentação
+- [x] `style: destaca total de km no gráfico de distância` — commit `84ba668`, `styles.css`
+- [x] `feat: gráfico e registro diário de peso` — `js/store.js`, `js/charts.js`, `styles.css`, documentação; 1 registro por dia editável
 
 ### Pendente
 - Nenhum item funcional pendente.
@@ -207,7 +213,7 @@ Priorizar leitura confortável, simplicidade extrema e estética de tela E-Ink, 
 - Servir localmente com `python3 -m http.server 8765` na pasta do projeto e acessar `http://localhost:8765`.
 - Arquivos JS atuais: `js/utils.js` (datas, pace, distância, escape, SHA-256 puro + WebCrypto), `js/store.js` (estado/persistência), `js/auth.js` (login hash, sessão, logout), `js/backup.js` (exportar/importar JSON), `js/shoes.js` (gestão de tênis), `js/calendar.js` (calendário/treinos), `js/charts.js` (gráficos SVG), `js/races.js` (provas oficiais), `js/app.js` (tabs, modal, toast, bootstrap).
 - Ordem de carregamento dos scripts em `index.html`: utils → store → auth → backup → shoes → calendar → charts → races → app.
-- Chave de persistência: `running.data.v1` (`localStorage`), com `{ shoes, workouts, officialRaces }`. Sessão em `sessionStorage` (`running.session`).
+- Chave de persistência: `running.data.v1` (`localStorage`), com `{ shoes, workouts, officialRaces, weights }`. Sessão em `sessionStorage` (`running.session`).
 - Quilometragem do tênis soma: corridas + tiros + regenerativos + provas oficiais vinculadas (tiros e regenerativos entram por "desgaste", conforme seção 5).
 - Tênis inicial criado automaticamente: "Tênis padrão" (ativo); usuário pode renomear, criar outros, ativar e arquivar.
 - Exclusão de tênis é bloqueada se houver registros vinculados; use arquivamento nesse caso.
@@ -216,6 +222,7 @@ Priorizar leitura confortável, simplicidade extrema e estética de tela E-Ink, 
 - Um dia pode ter vários treinos; modal do dia lista, edita e exclui cada um, com botão "Novo treino".
 - Distância de tiros e regenerativo é informada em **km** (campo rotulado "Distância (km)"); pace apenas para corrida; tênis obrigatório na corrida e opcional em tiros/regenerativo; calistenia sem campos extras; distância do regenerativo é opcional.
 - Gráficos: SVG puro (sem libs), eixo X categórico pela sequência de corridas (sem gaps), tooltip `<title>` com data exata, eixo Y do pace em `mm:ss`. Períodos (meses e anos) gerados a partir dos registros + mês/ano atuais; múltiplas caixas de seleção; cores distintas apenas nesta aba; legenda por período.
+- Peso: gráfico independente em `kg`, no máximo 1 registro por dia (upsert por data), com formulário (data + peso) e lista das últimas pesagens com editar/excluir; pesagens plotadas em sequência por data.
 - Na comparação, curvas são alinhadas por índice (1ª, 2ª, ... corrida de cada período). Tooltip inclui período + data + valor.
 - Corridas oficiais: lista ordenada por data (mais recente primeiro), tempo total = distância × pace formatado `mm:ss`/`hh:mm:ss`, RP calculado como menor pace entre provas de mesma distância clássica (5/10/21,1/42,2 km). Tênis opcional entra na quilometragem.
 - Testes automatizados temporários (fora do repo): `/tmp/opencode/smoke-dom.js` (login → calendário → treino → indicador → tênis), `/tmp/opencode/smoke-charts.js` (filtro corrida, eixo tempo, sem gaps, 2 períodos, cores e legenda) e `/tmp/opencode/smoke-races.js` (tempo total, RP, formulário, tênis). Comando: `PATH=/tmp/opencode/node-v26.13.1-linux-x64/bin:$PATH node /tmp/opencode/smoke-<nome>.js` com `python3 -m http.server 8765` ativo. jsdom instalado em `/tmp/opencode/testenv`.

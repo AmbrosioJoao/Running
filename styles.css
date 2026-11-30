@@ -599,6 +599,18 @@ input.mono, .mono-input {
   font-weight: 700;
 }
 
+.weight-form {
+  padding: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  margin-bottom: 16px;
+}
+
+.weight-list {
+  margin-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
 .chart-legend {
   display: flex;
   gap: 16px;

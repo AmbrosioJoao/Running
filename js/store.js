@@ -7,7 +7,8 @@
     return {
       shoes: [{ id: utils.uid(), name: "Tênis padrão", active: true, archived: false }],
       workouts: [],
-      officialRaces: []
+      officialRaces: [],
+      weights: []
     };
   }
 
@@ -65,6 +66,15 @@
     };
   }
 
+  function normalizeWeight(entry) {
+    const weight = utils.parseDistance(entry && entry.weightKg);
+    return {
+      id: String(entry && entry.id ? entry.id : utils.uid()),
+      date: utils.parseISODate(entry && entry.date) ? String(entry.date) : utils.todayISO(),
+      weightKg: weight ? Math.round(weight * 100) / 100 : null
+    };
+  }
+
   function raceWorkoutData(race) {
     return {
       id: utils.uid(),
@@ -85,8 +95,14 @@
     const next = {
       shoes: Array.isArray(source.shoes) ? source.shoes.map(normalizeShoe) : [],
       workouts: Array.isArray(source.workouts) ? source.workouts.map(normalizeWorkout) : [],
-      officialRaces: Array.isArray(source.officialRaces) ? source.officialRaces.map(normalizeRace) : []
+      officialRaces: Array.isArray(source.officialRaces) ? source.officialRaces.map(normalizeRace) : [],
+      weights: Array.isArray(source.weights) ? source.weights.map(normalizeWeight) : []
     };
+    const weightsByDate = {};
+    next.weights.forEach(function (entry) {
+      if (entry.weightKg !== null) weightsByDate[entry.date] = entry;
+    });
+    next.weights = Object.keys(weightsByDate).sort().map(function (date) { return weightsByDate[date]; });
     next.officialRaces.forEach(function (race) {
       let index = next.workouts.findIndex(function (workout) { return workout.raceId === race.id; });
       if (index === -1) {
@@ -143,6 +159,7 @@
   function shoes() { return state.shoes; }
   function workouts() { return state.workouts; }
   function races() { return state.officialRaces; }
+  function weights() { return state.weights; }
 
   function activeShoe() {
     return state.shoes.find(function (shoe) { return shoe.active && !shoe.archived; }) || null;
@@ -248,6 +265,37 @@
     return true;
   }
 
+  function findWeight(id) {
+    return state.weights.find(function (entry) { return entry.id === id; }) || null;
+  }
+
+  function findWeightByDate(date) {
+    return state.weights.find(function (entry) { return entry.date === date; }) || null;
+  }
+
+  function saveWeight(data) {
+    const entry = normalizeWeight(data);
+    if (entry.weightKg === null) return null;
+    const existing = findWeightByDate(entry.date);
+    if (existing) {
+      existing.weightKg = entry.weightKg;
+      commit();
+      return existing;
+    }
+    state.weights.push(entry);
+    state.weights.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    commit();
+    return entry;
+  }
+
+  function removeWeight(id) {
+    const index = state.weights.findIndex(function (entry) { return entry.id === id; });
+    if (index === -1) return false;
+    state.weights.splice(index, 1);
+    commit();
+    return true;
+  }
+
   function findRace(id) {
     return state.officialRaces.find(function (race) { return race.id === id; }) || null;
   }
@@ -311,6 +359,7 @@
     shoes: shoes,
     workouts: workouts,
     races: races,
+    weights: weights,
     activeShoe: activeShoe,
     findShoe: findShoe,
     addShoe: addShoe,
@@ -323,6 +372,10 @@
     addWorkout: addWorkout,
     updateWorkout: updateWorkout,
     removeWorkout: removeWorkout,
+    findWeight: findWeight,
+    findWeightByDate: findWeightByDate,
+    saveWeight: saveWeight,
+    removeWeight: removeWeight,
     findRace: findRace,
     addRace: addRace,
     updateRace: updateRace,
