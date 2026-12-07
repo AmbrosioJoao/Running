@@ -191,18 +191,23 @@
       return a.date < b.date ? 1 : a.date > b.date ? -1 : 0;
     });
     if (!entries.length) return "";
-    return '<details class="weight-history"' + (weightHistoryOpen ? " open" : "") + ">" +
-      '<summary>Pesos passados <span class="hint">(' + entries.length + ")</span></summary>" +
-      '<ul class="list weight-list">' + entries.map(function (entry) {
-        return '<li class="list-item">' +
-          '<div class="list-item-main"><span class="list-item-title mono">' + utils.formatDistance(entry.weightKg) + ' kg</span>' +
-          '<span class="list-item-meta">' + utils.formatDateBR(entry.date) + "</span></div>" +
-          '<div class="list-item-actions">' +
-            '<button type="button" class="btn btn-small" data-weight-action="edit" data-date="' + utils.escapeHtml(entry.date) + '">Editar</button>' +
-            '<button type="button" class="btn btn-small" data-weight-action="delete" data-id="' + utils.escapeHtml(entry.id) + '">Excluir</button>' +
-          "</div></li>";
-      }).join("") + "</ul>" +
-    "</details>";
+    return '<div class="weight-history">' +
+      '<button type="button" class="weight-history-toggle" data-weight-history aria-expanded="' + (weightHistoryOpen ? "true" : "false") + '">' +
+        '<span>Pesos passados</span><span class="hint">(' + entries.length + ")</span>" +
+        '<span class="weight-history-caret" aria-hidden="true">' + (weightHistoryOpen ? "\u2212" : "+") + "</span>" +
+      "</button>" +
+      '<div class="weight-history-content"' + (weightHistoryOpen ? "" : " hidden") + ">" +
+        '<ul class="list weight-list">' + entries.map(function (entry) {
+          return '<li class="list-item">' +
+            '<div class="list-item-main"><span class="list-item-title mono">' + utils.formatDistance(entry.weightKg) + ' kg</span>' +
+            '<span class="list-item-meta">' + utils.formatDateBR(entry.date) + "</span></div>" +
+            '<div class="list-item-actions">' +
+              '<button type="button" class="btn btn-small" data-weight-action="edit" data-date="' + utils.escapeHtml(entry.date) + '">Editar</button>' +
+              '<button type="button" class="btn btn-small" data-weight-action="delete" data-id="' + utils.escapeHtml(entry.id) + '">Excluir</button>' +
+            "</div></li>";
+        }).join("") + "</ul>" +
+      "</div>" +
+    "</div>";
   }
 
   function weightCardHtml() {
@@ -301,11 +306,14 @@
       '<div class="card chart-card"><div class="card-header"><h3>Pace (mm:ss/km)</h3><span class="hint">Quanto menor, melhor · apenas corridas</span></div>' + chartHtml(paceSeries, "pace") + "</div>" +
       '<div class="card chart-card"><div class="card-header"><h3>Distância (km)</h3>' + totalsHtml() + "</div>" + chartHtml(distanceSeries, "distance") + "</div>" +
       weightCardHtml();
+  }
 
-    const history = container.querySelector(".weight-history");
-    if (history) {
-      history.addEventListener("toggle", function () { weightHistoryOpen = history.open; });
-    }
+  function toggleWeightHistory(button) {
+    weightHistoryOpen = !weightHistoryOpen;
+    button.setAttribute("aria-expanded", weightHistoryOpen ? "true" : "false");
+    button.querySelector(".weight-history-caret").textContent = weightHistoryOpen ? "\u2212" : "+";
+    const content = button.parentElement.querySelector(".weight-history-content");
+    if (content) content.hidden = !weightHistoryOpen;
   }
 
   function init() {
@@ -324,7 +332,11 @@
       render();
     });
     container.addEventListener("submit", handleWeightSubmit);
-    container.addEventListener("click", function (event) { handleWeightClick(event, container); });
+    container.addEventListener("click", function (event) {
+      const historyButton = event.target.closest("[data-weight-history]");
+      if (historyButton) return toggleWeightHistory(historyButton);
+      handleWeightClick(event, container);
+    });
     render();
   }
 

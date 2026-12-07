@@ -612,34 +612,40 @@ input.mono, .mono-input {
   background: var(--surface-light);
 }
 
-.weight-history summary {
+.weight-history-toggle {
   display: flex;
   align-items: center;
   gap: 6px;
+  width: 100%;
   padding: 10px 12px;
-  cursor: pointer;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
   font-weight: 600;
-  list-style: none;
+  text-align: left;
+  cursor: pointer;
 }
 
-.weight-history summary::-webkit-details-marker {
-  display: none;
+.weight-history-toggle:hover {
+  background: var(--surface);
 }
 
-.weight-history summary::before {
-  content: "+";
-  display: inline-block;
-  width: 1.1em;
+.weight-history-caret {
+  margin-left: auto;
   color: var(--muted);
   font-family: var(--mono);
 }
 
-.weight-history[open] summary::before {
-  content: "\2212";
+.weight-history-content {
+  padding: 0 12px 12px;
+}
+
+.weight-history-content[hidden] {
+  display: none;
 }
 
 .weight-history .weight-list {
-  margin: 0 12px 12px;
   border-top: 1px solid var(--border);
 }
 
