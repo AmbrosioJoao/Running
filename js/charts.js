@@ -7,10 +7,22 @@
   const HEIGHT = 260;
   const MARGIN = { top: 16, right: 18, bottom: 36, left: 62 };
   let selected = [];
+  let weightHistoryOpen = false;
 
   function runs() {
     return store.workouts()
       .filter(function (workout) { return workout.type === "corrida"; })
+      .sort(function (a, b) {
+        if (a.date === b.date) return a.id.localeCompare(b.id);
+        return a.date < b.date ? -1 : 1;
+      });
+  }
+
+  function distanceWorkouts() {
+    return store.workouts()
+      .filter(function (workout) {
+        return (workout.type === "corrida" || workout.type === "regenerativo") && workout.distanceKm;
+      })
       .sort(function (a, b) {
         if (a.date === b.date) return a.id.localeCompare(b.id);
         return a.date < b.date ? -1 : 1;
@@ -22,7 +34,8 @@
     const today = new Date();
     list.add(String(today.getFullYear()));
     list.add(utils.monthKeyFromISO(utils.todayISO()));
-    runs().forEach(function (workout) {
+    store.workouts().forEach(function (workout) {
+      if (workout.type !== "corrida" && workout.type !== "regenerativo") return;
       list.add(String(workout.date).slice(0, 4));
       list.add(utils.monthKeyFromISO(workout.date));
     });
@@ -32,12 +45,13 @@
   }
 
   function seriesFor(metric) {
+    const source = metric === "pace" ? runs() : distanceWorkouts();
     return selected.map(function (period, index) {
       return {
         period: period,
         label: utils.periodLabel(period),
         color: COLORS[index % COLORS.length],
-        points: runs().filter(function (workout) { return utils.inPeriod(workout.date, period); }).map(function (workout) {
+        points: source.filter(function (workout) { return utils.inPeriod(workout.date, period); }).map(function (workout) {
           return {
             date: workout.date,
             value: metric === "pace" ? workout.paceSeconds : workout.distanceKm
@@ -112,7 +126,8 @@
         : String(index + 1);
       xLabels += `<text x="${x(index)}" y="${HEIGHT - MARGIN.bottom + 20}" text-anchor="middle" font-size="10" fill="#5F5D58" font-family="ui-monospace, monospace">${utils.escapeHtml(text)}</text>`;
     }
-    const axisLabel = metric === "weight" ? "data da pesagem" : series.length === 1 ? "data da corrida" : "sequência da corrida no período";
+    const itemName = metric === "distance" ? "atividade" : "corrida";
+    const axisLabel = metric === "weight" ? "data da pesagem" : series.length === 1 ? "data da " + itemName : "sequência da " + itemName + " no período";
     xLabels += `<text x="${WIDTH / 2}" y="${HEIGHT - 2}" text-anchor="middle" font-size="10" fill="#5F5D58">${axisLabel}</text>`;
 
     let curves = "";
@@ -174,17 +189,20 @@
   function weightListHtml() {
     const entries = store.weights().slice().sort(function (a, b) {
       return a.date < b.date ? 1 : a.date > b.date ? -1 : 0;
-    }).slice(0, 6);
+    });
     if (!entries.length) return "";
-    return '<ul class="list weight-list">' + entries.map(function (entry) {
-      return '<li class="list-item">' +
-        '<div class="list-item-main"><span class="list-item-title mono">' + utils.formatDistance(entry.weightKg) + ' kg</span>' +
-        '<span class="list-item-meta">' + utils.formatDateBR(entry.date) + "</span></div>" +
-        '<div class="list-item-actions">' +
-          '<button type="button" class="btn btn-small" data-weight-action="edit" data-date="' + utils.escapeHtml(entry.date) + '">Editar</button>' +
-          '<button type="button" class="btn btn-small" data-weight-action="delete" data-id="' + utils.escapeHtml(entry.id) + '">Excluir</button>' +
-        "</div></li>";
-    }).join("") + "</ul>";
+    return '<details class="weight-history"' + (weightHistoryOpen ? " open" : "") + ">" +
+      '<summary>Pesos passados <span class="hint">(' + entries.length + ")</span></summary>" +
+      '<ul class="list weight-list">' + entries.map(function (entry) {
+        return '<li class="list-item">' +
+          '<div class="list-item-main"><span class="list-item-title mono">' + utils.formatDistance(entry.weightKg) + ' kg</span>' +
+          '<span class="list-item-meta">' + utils.formatDateBR(entry.date) + "</span></div>" +
+          '<div class="list-item-actions">' +
+            '<button type="button" class="btn btn-small" data-weight-action="edit" data-date="' + utils.escapeHtml(entry.date) + '">Editar</button>' +
+            '<button type="button" class="btn btn-small" data-weight-action="delete" data-id="' + utils.escapeHtml(entry.id) + '">Excluir</button>' +
+          "</div></li>";
+      }).join("") + "</ul>" +
+    "</details>";
   }
 
   function weightCardHtml() {
@@ -261,15 +279,14 @@
 
   function totalsHtml() {
     if (!selected.length) return "";
-    const workouts = store.workouts();
     const totals = selected.map(function (period) {
-      const total = workouts.reduce(function (sum, workout) {
+      const total = distanceWorkouts().reduce(function (sum, workout) {
         return utils.inPeriod(workout.date, period) ? sum + (Number(workout.distanceKm) || 0) : sum;
       }, 0);
       return '<span class="mono">' + utils.escapeHtml(utils.periodLabel(period)) + " " +
         utils.formatDistance(Math.round(total * 10) / 10) + " km</span>";
     });
-    return '<span class="hint chart-total" title="Soma de todos os treinos com distância no período">Total: ' + totals.join(" · ") + "</span>";
+    return '<span class="hint chart-total" title="Soma das corridas e regenerativos com distância no período">Total: ' + totals.join(" · ") + "</span>";
   }
 
   function render() {
@@ -281,9 +298,14 @@
     const paceSeries = seriesFor("pace");
     const distanceSeries = seriesFor("distance");
     container.innerHTML = controlsHtml() +
-      '<div class="card chart-card"><div class="card-header"><h3>Pace (mm:ss/km)</h3><span class="hint">Quanto menor, melhor</span></div>' + chartHtml(paceSeries, "pace") + "</div>" +
+      '<div class="card chart-card"><div class="card-header"><h3>Pace (mm:ss/km)</h3><span class="hint">Quanto menor, melhor · apenas corridas</span></div>' + chartHtml(paceSeries, "pace") + "</div>" +
       '<div class="card chart-card"><div class="card-header"><h3>Distância (km)</h3>' + totalsHtml() + "</div>" + chartHtml(distanceSeries, "distance") + "</div>" +
       weightCardHtml();
+
+    const history = container.querySelector(".weight-history");
+    if (history) {
+      history.addEventListener("toggle", function () { weightHistoryOpen = history.open; });
+    }
   }
 
   function init() {
