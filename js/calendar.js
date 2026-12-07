@@ -56,17 +56,15 @@
       if (date === today) classes.push("is-today");
       if (items.length) classes.push("has-workout");
       cells += '<button type="button" class="' + classes.join(" ") + '" data-date="' + date + '"' +
-        (past ? " disabled" : "") + ' aria-label="' + utils.escapeHtml(utils.formatDateBR(date) + (items.length ? " " + items.length + " treino(s)" : "")) + '">' +
+        ' aria-label="' + utils.escapeHtml(utils.formatDateBR(date) + (items.length ? " " + items.length + " treino(s)" : "")) + '">' +
         '<span class="day-number">' + day + '</span><span class="day-marks">' + marks + "</span></button>";
     }
-
-    const isFirstMonth = cursor.getFullYear() === new Date().getFullYear() && cursor.getMonth() === new Date().getMonth();
 
     return '<div class="card">' +
       '<div class="card-header">' +
         "<div><h2>Calendário de treinos</h2><p class=\"hint\">Clique em um dia para registrar ou editar.</p></div>" +
         '<div class="toolbar">' +
-          '<button type="button" class="btn btn-small" data-cal-action="prev"' + (isFirstMonth ? " disabled" : "") + ' aria-label="Mês anterior">&lsaquo;</button>' +
+          '<button type="button" class="btn btn-small" data-cal-action="prev" aria-label="Mês anterior">&lsaquo;</button>' +
           '<strong class="mono">' + monthLabel(cursor) + "</strong>" +
           '<button type="button" class="btn btn-small" data-cal-action="next" aria-label="Próximo mês">&rsaquo;</button>' +
           '<button type="button" class="btn btn-small" data-cal-action="today">Hoje</button>' +
@@ -187,8 +185,7 @@
     if (!button) return;
     const action = button.dataset.calAction;
     if (action === "prev") {
-      const previous = new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1);
-      if (previous >= currentMonth()) cursor = previous;
+      cursor = new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1);
     } else if (action === "next") {
       cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
     } else if (action === "today") {
@@ -199,7 +196,7 @@
 
   function handleDayClick(event) {
     const cell = event.target.closest(".day[data-date]");
-    if (cell && !cell.disabled) renderDay(cell.dataset.date);
+    if (cell) renderDay(cell.dataset.date);
   }
 
   function handleModalClick(event) {
