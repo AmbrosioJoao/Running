@@ -9,24 +9,11 @@
   let selected = [];
   let weightHistoryOpen = false;
 
-  function runs() {
-    return store.workouts()
-      .filter(function (workout) { return workout.type === "corrida"; })
-      .sort(function (a, b) {
-        if (a.date === b.date) return a.id.localeCompare(b.id);
-        return a.date < b.date ? -1 : 1;
-      });
-  }
-
-  function distanceWorkouts() {
-    return store.workouts()
-      .filter(function (workout) {
-        return (workout.type === "corrida" || workout.type === "regenerativo") && workout.distanceKm;
-      })
-      .sort(function (a, b) {
-        if (a.date === b.date) return a.id.localeCompare(b.id);
-        return a.date < b.date ? -1 : 1;
-      });
+  function chartWorkouts() {
+    return store.workouts().slice().sort(function (a, b) {
+      if (a.date === b.date) return a.id.localeCompare(b.id);
+      return a.date < b.date ? -1 : 1;
+    });
   }
 
   function availablePeriods() {
@@ -35,7 +22,6 @@
     list.add(String(today.getFullYear()));
     list.add(utils.monthKeyFromISO(utils.todayISO()));
     store.workouts().forEach(function (workout) {
-      if (workout.type !== "corrida" && workout.type !== "regenerativo") return;
       list.add(String(workout.date).slice(0, 4));
       list.add(utils.monthKeyFromISO(workout.date));
     });
@@ -45,7 +31,7 @@
   }
 
   function seriesFor(metric) {
-    const source = metric === "pace" ? runs() : distanceWorkouts();
+    const source = chartWorkouts();
     return selected.map(function (period, index) {
       return {
         period: period,
@@ -56,7 +42,7 @@
             date: workout.date,
             value: metric === "pace" ? workout.paceSeconds : workout.distanceKm
           };
-        })
+        }).filter(function (point) { return Number.isFinite(point.value) && point.value > 0; })
       };
     }).filter(function (series) { return series.points.length > 0; });
   }
@@ -91,7 +77,7 @@
 
   function chartHtml(series, metric) {
     if (!series.length) {
-      return '<p class="empty">' + (metric === "weight" ? "Sem registros de peso." : "Sem corridas no período selecionado.") + "</p>";
+      return '<p class="empty">' + (metric === "weight" ? "Sem registros de peso." : "Sem treinos no período selecionado.") + "</p>";
     }
 
     const isPace = metric === "pace";
@@ -126,8 +112,7 @@
         : String(index + 1);
       xLabels += `<text x="${x(index)}" y="${HEIGHT - MARGIN.bottom + 20}" text-anchor="middle" font-size="10" fill="#5F5D58" font-family="ui-monospace, monospace">${utils.escapeHtml(text)}</text>`;
     }
-    const itemName = metric === "distance" ? "atividade" : "corrida";
-    const axisLabel = metric === "weight" ? "data da pesagem" : series.length === 1 ? "data da " + itemName : "sequência da " + itemName + " no período";
+    const axisLabel = metric === "weight" ? "data da pesagem" : series.length === 1 ? "data do treino" : "sequência do treino no período";
     xLabels += `<text x="${WIDTH / 2}" y="${HEIGHT - 2}" text-anchor="middle" font-size="10" fill="#5F5D58">${axisLabel}</text>`;
 
     let curves = "";
@@ -274,7 +259,7 @@
     const periods = availablePeriods();
     if (!periods.length) return "";
     return '<div class="card">' +
-      '<div class="card-header"><div><h2>Comparar períodos</h2><p class="hint">Selecione um ou mais períodos. As curvas são alinhadas pela ordem das corridas.</p></div></div>' +
+      '<div class="card-header"><div><h2>Comparar períodos</h2><p class="hint">Selecione um ou mais períodos. As curvas são alinhadas pela ordem dos treinos.</p></div></div>' +
       '<div class="period-grid">' + periods.map(function (value) {
         const checked = selected.indexOf(value) >= 0 ? " checked" : "";
         return `<label class="period-option"><input type="checkbox" data-period="${utils.escapeHtml(value)}"${checked}> ${utils.escapeHtml(utils.periodLabel(value))}</label>`;
@@ -285,13 +270,13 @@
   function totalsHtml() {
     if (!selected.length) return "";
     const totals = selected.map(function (period) {
-      const total = distanceWorkouts().reduce(function (sum, workout) {
+      const total = chartWorkouts().reduce(function (sum, workout) {
         return utils.inPeriod(workout.date, period) ? sum + (Number(workout.distanceKm) || 0) : sum;
       }, 0);
       return '<span class="mono">' + utils.escapeHtml(utils.periodLabel(period)) + " " +
         utils.formatDistance(Math.round(total * 10) / 10) + " km</span>";
     });
-    return '<span class="hint chart-total" title="Soma das corridas e regenerativos com distância no período">Total: ' + totals.join(" · ") + "</span>";
+    return '<span class="hint chart-total" title="Soma de todos os treinos com distância no período">Total: ' + totals.join(" · ") + "</span>";
   }
 
   function render() {
@@ -303,7 +288,7 @@
     const paceSeries = seriesFor("pace");
     const distanceSeries = seriesFor("distance");
     container.innerHTML = controlsHtml() +
-      '<div class="card chart-card"><div class="card-header"><h3>Pace (mm:ss/km)</h3><span class="hint">Quanto menor, melhor · apenas corridas</span></div>' + chartHtml(paceSeries, "pace") + "</div>" +
+      '<div class="card chart-card"><div class="card-header"><h3>Pace (mm:ss/km)</h3><span class="hint">Quanto menor, melhor · todos os treinos com pace</span></div>' + chartHtml(paceSeries, "pace") + "</div>" +
       '<div class="card chart-card"><div class="card-header"><h3>Distância (km)</h3>' + totalsHtml() + "</div>" + chartHtml(distanceSeries, "distance") + "</div>" +
       weightCardHtml();
   }
