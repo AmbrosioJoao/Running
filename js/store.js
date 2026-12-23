@@ -24,7 +24,8 @@
 
   function normalizeWorkout(workout) {
     const date = utils.parseISODate(workout && workout.date) ? String(workout.date) : utils.todayISO();
-    const type = ["corrida", "tiros", "calistenia", "regenerativo"].indexOf(workout && workout.type) >= 0 ? workout.type : "corrida";
+    const rawType = workout && workout.type === "regenerativo" ? "z2" : workout && workout.type;
+    const type = ["corrida", "tiros", "calistenia", "z2"].indexOf(rawType) >= 0 ? rawType : "corrida";
     const distance = utils.parseDistance(workout && workout.distanceKm);
     let total = Number(workout && workout.totalSeconds);
     let pace = Number(workout && workout.paceSeconds);
@@ -351,7 +352,7 @@
   function mileageForShoe(id) {
     let total = 0;
     state.workouts.forEach(function (workout) {
-      if (workout.shoeId === id && (workout.type === "corrida" || workout.type === "tiros" || workout.type === "regenerativo")) {
+      if (workout.shoeId === id) {
         total += Number(workout.distanceKm) || 0;
       }
     });

@@ -2,9 +2,9 @@
   const Run = window.Run = window.Run || {};
   const utils = Run.utils;
   const store = Run.store;
-  const TYPE_LABELS = { corrida: "Corrida", tiros: "Tiros", calistenia: "Calistenia", regenerativo: "Regenerativo" };
-  const TYPE_MARKS = { corrida: "C", tiros: "T", calistenia: "F", regenerativo: "R" };
-  const OPTIONAL_SHOE_TYPES = ["tiros", "regenerativo"];
+  const TYPE_LABELS = { corrida: "Corrida", tiros: "Tiros", calistenia: "Calistenia", z2: "Z2" };
+  const TYPE_MARKS = { corrida: "C", tiros: "T", calistenia: "F", z2: "Z" };
+  const OPTIONAL_SHOE_TYPES = ["tiros", "z2"];
   let cursor = null;
 
   function monthStart(date) {
@@ -72,7 +72,7 @@
       "</div>" +
       '<div class="calendar-weekdays" aria-hidden="true"><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span></div>' +
       '<div class="calendar-grid">' + cells + "</div>" +
-      '<p class="hint calendar-legend"><span class="day-mark">C</span> Corrida <span class="day-mark">T</span> Tiros <span class="day-mark">F</span> Calistenia <span class="day-mark">R</span> Regenerativo</p>' +
+      '<p class="hint calendar-legend"><span class="day-mark">C</span> Corrida <span class="day-mark">T</span> Tiros <span class="day-mark">F</span> Calistenia <span class="day-mark">Z</span> Z2</p>' +
     "</div>";
   }
 
@@ -135,12 +135,13 @@
         "</select></div>" +
       '<div id="field-distance" class="field"><label for="workout-distance">Distância (km)</label>' +
         '<input id="workout-distance" name="distance" class="mono-input" type="text" inputmode="decimal" placeholder="Ex.: 8.5" value="' + utils.escapeHtml(distance) + '">' +
-        '<span class="hint">Use ponto ou vírgula para decimais. Opcional em regenerativo.</span></div>' +
+        '<span class="hint">Use ponto ou vírgula para decimais. Opcional em Z2.</span></div>' +
       '<div id="field-total" class="field"><label for="workout-total">Tempo total (ex.: 1:08:46)</label>' +
         '<input id="workout-total" name="total" class="mono-input" type="text" required placeholder="1:08:46" value="' + utils.escapeHtml(total) + '" autocapitalize="off" autocomplete="off" spellcheck="false">' +
         '<span class="hint">Informe o tempo total e o pace desejados.</span></div>' +
       '<div id="field-pace" class="field"><label for="workout-pace">Pace (ex.: 6\'39\'\' ou 06:39)</label>' +
-        '<input id="workout-pace" name="pace" class="mono-input" type="text" required placeholder="6\'39\'\'" value="' + utils.escapeHtml(pace) + '" autocapitalize="off" autocomplete="off" spellcheck="false"></div>' +
+        '<input id="workout-pace" name="pace" class="mono-input" type="text" placeholder="6\'39\'\'" value="' + utils.escapeHtml(pace) + '" autocapitalize="off" autocomplete="off" spellcheck="false">' +
+        '<span class="hint">Obrigatório em Corrida; opcional nas demais modalidades.</span></div>' +
       '<div id="field-shoe" class="field"><label for="workout-shoe">Tênis</label>' +
         '<select id="workout-shoe" name="shoeId">' + options + "</select></div>" +
       '<p id="workout-error" class="form-error" role="alert" hidden></p>' +
@@ -159,7 +160,6 @@
     const noDistance = type === "calistenia";
     body.querySelector("#field-distance").hidden = noDistance;
     body.querySelector("#field-total").hidden = type !== "corrida";
-    body.querySelector("#field-pace").hidden = type !== "corrida";
     body.querySelector("#field-shoe").hidden = noDistance;
   }
 
@@ -242,15 +242,23 @@
           error.hidden = false;
           return;
         }
-      } else if (type !== "regenerativo") {
+      } else if (type !== "z2") {
         error.textContent = "Informe uma distância válida em km (ex.: 8.5).";
+        error.hidden = false;
+        return;
+      }
+    }
+    const rawPace = form.elements.pace.value.trim();
+    if (rawPace) {
+      pace = utils.parsePace(rawPace);
+      if (!pace) {
+        error.textContent = "Informe um pace válido (ex.: 6'39'' ou 06:39).";
         error.hidden = false;
         return;
       }
     }
     if (type === "corrida") {
       total = utils.parseDuration(form.elements.total.value);
-      pace = utils.parsePace(form.elements.pace.value);
       if (!total || !pace) {
         error.textContent = "Informe o tempo total (ex.: 1:08:46) e o pace (ex.: 6'39'' ou 06:39).";
         error.hidden = false;
@@ -263,9 +271,9 @@
       type: type,
       distanceKm: distance,
       totalSeconds: total,
-      totalText: type === "corrida" ? form.elements.total.value.trim() : "",
+      totalText: total ? form.elements.total.value.trim() : "",
       paceSeconds: pace,
-      paceText: type === "corrida" ? form.elements.pace.value.trim() : "",
+      paceText: pace ? rawPace : "",
       shoeId: type === "calistenia" ? "" : form.elements.shoeId.value
     };
     if (form.dataset.id) {
