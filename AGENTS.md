@@ -1,7 +1,7 @@
 # AGENTS.md — Diário de Corrida (Running Tracker)
 
 ## 1. Visão Geral do Projeto
-Aplicação web minimalista de uso pessoal para registro de treinos (corrida, tiros, calistenia e regenerativo), controle de quilometragem por tênis, histórico de corridas oficiais e análise gráfica contínua de evolução.
+Aplicação web minimalista de uso pessoal para registro de treinos (corrida, tiros, calistenia e z2), controle de quilometragem por tênis, histórico de corridas oficiais e análise gráfica contínua de evolução.
 
 ---
 
@@ -41,27 +41,30 @@ A interface deve priorizar leitura confortável, simplicidade extrema e estétic
 ### Recurso Global: Gestão de Tênis
 - Acessível globalmente (ex.: no cabeçalho ou modal/drawer rápido).
 - Permitir cadastrar novos tênis (nome/modelo), definir um tênis como **padrão (ativo)** e arquivar tênis antigos.
-- Exibir a **quilometragem acumulada (km)** de cada tênis automaticamente, somando as distâncias de corridas, tiros e regenerativos vinculados a ele.
+- Exibir a **quilometragem acumulada (km)** de cada tênis automaticamente, somando as distâncias de todos os treinos vinculados a ele.
 
 ### Aba 1: Calendário de Treinos
 - Exibição mensal dinâmica, iniciando na data atual do sistema e avançando indefinidamente.
 - Ao clicar em um dia, abrir formulário para registrar/editar/excluir um **Treino** com seleção de tipo:
   1. **Corrida:**
      - `Distância` (em km, aceitando decimais, ex.: `8.5`)
-     - `Pace` (formato `mm:ss` por km, ex.: `05:10`)
+     - `Tempo total` (obrigatório)
+     - `Pace` (formato `mm:ss` por km, ex.: `05:10`, obrigatório)
      - `Tênis` (pré-selecionado com o tênis ativo, podendo ser alterado)
   2. **Tiros:**
      - `Distância` (em km ou metros — deixar unidade clara no campo)
+     - `Pace` (opcional, formato `mm:ss`)
      - `Tênis` (opcional/padrão ativo para contabilizar desgaste)
-   3. **Calistenia:**
-      - Sem campos adicionais (apenas marcação do treino no dia).
-   4. **Regenerativo:**
-      - `Distância` (em km, opcional; quando informada entra na quilometragem do tênis).
-      - `Tênis` (opcional/padrão ativo).
+  3. **Calistenia:**
+     - `Pace` (opcional, formato `mm:ss`); sem distância ou tênis.
+  4. **Z2:**
+     - `Distância` (em km, opcional; quando informada entra na quilometragem do tênis).
+     - `Pace` (opcional, formato `mm:ss`).
+     - `Tênis` (opcional/padrão ativo).
 - Indicadores visuais discretos (monocromáticos/ícones simples) nos dias do calendário mostrando qual treino foi realizado.
 
-### Aba 2: Gráficos (Corrida e Peso)
-- **Filtro obrigatório dos gráficos de corrida:** Considerar **somente** registros do tipo `Corrida` (ignorar `Tiros`, `Calistenia` e `Regenerativo`).
+### Aba 2: Gráficos (Treinos e Peso)
+- **Todos os treinos** (corrida, tiros, calistenia e z2) devem ser computados nos gráficos de pace e distância, considerando apenas os registros que possuam o respectivo valor preenchido.
 - **Gráficos independentes:**
   1. **Gráfico de Pace** (`mm:ss/km` — formatar tooltips e eixo Y como tempo, ex.: `05:20`, nunca como decimal puro).
    2. **Gráfico de Distância** (`km`), com a somatória de km do período selecionado ao lado do título (discreta, somando todos os treinos com distância).
@@ -69,11 +72,11 @@ A interface deve priorizar leitura confortável, simplicidade extrema e estétic
 - **Regra crítica — Gráficos Contínuos (Sem Gaps):**
   - O usuário costuma correr apenas de segunda a sexta (e pode faltar em alguns dias).
   - **NÃO** usar eixo X temporal com dias vazios que geram quebras/buracos na linha.
-  - Plotar apenas os dias que possuem corrida registrada em sequência contínua (ex.: eixo categórico por ordem das corridas, exibindo a data exata no tooltip).
+  - Plotar apenas os treinos que possuem o valor do gráfico em sequência contínua (ex.: eixo categórico por ordem dos treinos, exibindo a data exata no tooltip).
 - **Filtros e Comparação de Períodos:**
   - Permitir visualizar por **Mês específico** (ex.: `Fev/2026`) ou **Ano inteiro** (ex.: `2027`).
   - Permitir selecionar **2 ou mais períodos simultaneamente** (ex.: comparar `Fev/2026` vs. `Mar/2026`, ou `2026` vs. `2027`) no mesmo gráfico, atribuindo uma cor distinta e legenda clara para cada curva.
-  - Na comparação de períodos, alinhar as curvas por sequência de corridas (1ª corrida do período, 2ª corrida, etc.) para manter a continuidade sem gaps.
+  - Na comparação de períodos, alinhar as curvas por sequência de treinos (1º treino do período, 2º treino, etc.) para manter a continuidade sem gaps.
 
 ### Aba 3: Corridas Oficiais
 - Lista e formulário para registrar provas oficiais com os campos obrigatórios:
@@ -98,7 +101,7 @@ A interface deve priorizar leitura confortável, simplicidade extrema e estétic
     {
       "id": "uuid",
       "date": "2026-11-27",
-      "type": "corrida | tiros | calistenia | regenerativo",
+      "type": "corrida | tiros | calistenia | z2",
       "distanceKm": 10.0,
       "paceSeconds": 315,
       "shoeId": "uuid"

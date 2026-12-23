@@ -201,6 +201,7 @@ Priorizar leitura confortável, simplicidade extrema e estética de tela E-Ink, 
 - [x] `feat: distância no regenerativo e total de km por período nos gráficos` — commit `399a746`, `js/calendar.js`, `js/store.js`, `js/charts.js`, `styles.css`, documentação
 - [x] `style: destaca total de km no gráfico de distância` — commit `84ba668`, `styles.css`
 - [x] `feat: gráfico e registro diário de peso` — `js/store.js`, `js/charts.js`, `styles.css`, documentação; 1 registro por dia editável
+- [x] `feat: computa todos os treinos nos gráficos, pace em todas as modalidades e renomeia regenerativo para z2` — `js/store.js`, `js/calendar.js`, `js/charts.js`, `data/state.*`, `index.html`, `AGENTS.md`
 
 ### Pendente
 - Nenhum item funcional pendente.
@@ -215,16 +216,17 @@ Priorizar leitura confortável, simplicidade extrema e estética de tela E-Ink, 
 - Arquivos JS atuais: `js/utils.js` (datas, pace, distância, escape, SHA-256 puro + WebCrypto), `js/store.js` (estado/persistência), `js/auth.js` (login hash, sessão, logout), `js/backup.js` (exportar/importar JSON), `js/shoes.js` (gestão de tênis), `js/calendar.js` (calendário/treinos), `js/charts.js` (gráficos SVG), `js/races.js` (provas oficiais), `js/app.js` (tabs, modal, toast, bootstrap).
 - Ordem de carregamento dos scripts em `index.html`: utils → store → auth → backup → shoes → calendar → charts → races → app.
 - Chave de persistência: `running.data.v1` (`localStorage`), com `{ shoes, workouts, officialRaces, weights }`. Sessão em `sessionStorage` (`running.session`).
-- Quilometragem do tênis soma: corridas + tiros + regenerativos + provas oficiais vinculadas (tiros e regenerativos entram por "desgaste", conforme seção 5).
+- Quilometragem do tênis soma: distância de todos os treinos vinculados + provas oficiais vinculadas.
 - Tênis inicial criado automaticamente: "Tênis padrão" (ativo); usuário pode renomear, criar outros, ativar e arquivar.
 - Exclusão de tênis é bloqueada se houver registros vinculados; use arquivamento nesse caso.
 - Backup JSON: botões no rodapé; exporta `{version, exportedAt, data}` e importa com confirmação de substituição.
-- Calendário: começa sempre no mês atual; botão "anterior" desabilitado no mês atual; dias passados aparecem acinzentados e não clicáveis. Indicadores: `C` corrida, `T` tiros, `F` calistenia, `R` regenerativo.
+- Calendário: começa sempre no mês atual; botão "anterior" desabilitado no mês atual; dias passados aparecem acinzentados e não clicáveis. Indicadores: `C` corrida, `T` tiros, `F` calistenia, `Z` z2.
 - Um dia pode ter vários treinos; modal do dia lista, edita e exclui cada um, com botão "Novo treino".
-- Distância de tiros e regenerativo é informada em **km** (campo rotulado "Distância (km)"); pace apenas para corrida; tênis obrigatório na corrida e opcional em tiros/regenerativo; calistenia sem campos extras; distância do regenerativo é opcional.
-- Gráficos: SVG puro (sem libs), eixo X categórico pela sequência de corridas (sem gaps), tooltip `<title>` com data exata, eixo Y do pace em `mm:ss`. Períodos (meses e anos) gerados a partir dos registros + mês/ano atuais; múltiplas caixas de seleção; cores distintas apenas nesta aba; legenda por período.
+- Distância de tiros e z2 é informada em **km** (campo rotulado "Distância (km)"); pace disponível em todas as modalidades (obrigatório em corrida, opcional nas demais); tênis obrigatório na corrida e opcional em tiros/z2; calistenia sem distância ou tênis; distância do z2 é opcional.
+- Gráficos: SVG puro (sem libs), eixo X categórico pela sequência de treinos com o valor do gráfico (sem gaps), tooltip `<title>` com data exata, eixo Y do pace em `mm:ss`. Períodos (meses e anos) gerados a partir dos registros + mês/ano atuais; múltiplas caixas de seleção; cores distintas apenas nesta aba; legenda por período.
 - Peso: gráfico independente em `kg`, no máximo 1 registro por dia (upsert por data), com formulário (data + peso) e lista das últimas pesagens com editar/excluir; pesagens plotadas em sequência por data.
-- Na comparação, curvas são alinhadas por índice (1ª, 2ª, ... corrida de cada período). Tooltip inclui período + data + valor.
+- Na comparação, curvas são alinhadas por índice (1º, 2º, ... treino de cada período). Tooltip inclui período + data + valor.
+- Registros antigos com `type: "regenerativo"` são migrados automaticamente para `"z2"` em `normalizeWorkout`.
 - Corridas oficiais: lista ordenada por data (mais recente primeiro), tempo total = distância × pace formatado `mm:ss`/`hh:mm:ss`, RP calculado como menor pace entre provas de mesma distância clássica (5/10/21,1/42,2 km). Tênis opcional entra na quilometragem.
 - Testes automatizados temporários (fora do repo): `/tmp/opencode/smoke-dom.js` (login → calendário → treino → indicador → tênis), `/tmp/opencode/smoke-charts.js` (filtro corrida, eixo tempo, sem gaps, 2 períodos, cores e legenda) e `/tmp/opencode/smoke-races.js` (tempo total, RP, formulário, tênis). Comando: `PATH=/tmp/opencode/node-v26.13.1-linux-x64/bin:$PATH node /tmp/opencode/smoke-<nome>.js` com `python3 -m http.server 8765` ativo. jsdom instalado em `/tmp/opencode/testenv`.
 
